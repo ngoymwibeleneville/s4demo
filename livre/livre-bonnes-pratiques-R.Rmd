@@ -1642,6 +1642,18 @@ Le snapshot est enregistré dans `_snaps/` et comparé à chaque exécution : to
 - éviter les tests dépendants de l'ordre d'exécution ;
 - viser une couverture élevée **et** des assertions significatives.
 
+## Assertions sur la structure des objets
+
+```r
+testthat::test_that("la fonction retourne un vecteur numerique", {
+  result <- c_to_f(c(0, 20))
+  testthat::expect_type(result, "double")
+  testthat::expect_length(result, 2)
+})
+```
+
+Ces assertions vérifient le type et la longueur de la valeur retournée, en plus de sa valeur numérique.
+
 
 ## Tests avancés avec testthat
 
@@ -1724,6 +1736,19 @@ testthat::test_check("tempconvert")
 - utiliser `tolerance` pour les nombres ;
 - éviter les tests dépendants de l’ordre ;
 - viser une couverture élevée et des assertions significatives.
+
+### Tests avec des fichiers temporaires
+
+```r
+testthat::test_that("la lecture CSV fonctionne", {
+  tmp <- tempfile(fileext = ".csv")
+  write.csv(data.frame(celsius = c(0, 100)), tmp, row.names = FALSE)
+  donnees <- read.csv(tmp)
+  testthat::expect_equal(nrow(donnees), 2)
+})
+```
+
+Les fichiers temporaires permettent de tester les lectures et écritures sans modifier les données du projet.
 
 
 # R CMD check et intégration continue

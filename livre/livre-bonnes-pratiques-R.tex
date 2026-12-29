@@ -2308,6 +2308,18 @@ Le snapshot est enregistré dans \texttt{\_snaps/} et comparé à chaque exécut
 \item viser une couverture élevée \textbf{et} des assertions significatives.
 \end{itemize}
 
+\section{Assertions sur la structure des objets}
+
+\begin{codeR}
+testthat::test_that("la fonction retourne un vecteur numerique", {
+  result <- c_to_f(c(0, 20))
+  testthat::expect_type(result, "double")
+  testthat::expect_length(result, 2)
+})
+\end{codeR}
+
+Ces assertions vérifient le type et la longueur de la valeur retournée, en plus de sa valeur numérique.
+
 
 \section{Tests avancés avec testthat}
 
@@ -2424,6 +2436,19 @@ testthat::test_check("tempconvert")
 \begin{itemize}
 \item viser une couverture élevée et des assertions significatives.
 \end{itemize}
+
+\subsection{Tests avec des fichiers temporaires}
+
+\begin{codeR}
+testthat::test_that("la lecture CSV fonctionne", {
+  tmp <- tempfile(fileext = ".csv")
+  write.csv(data.frame(celsius = c(0, 100)), tmp, row.names = FALSE)
+  donnees <- read.csv(tmp)
+  testthat::expect_equal(nrow(donnees), 2)
+})
+\end{codeR}
+
+Les fichiers temporaires permettent de tester les lectures et écritures sans modifier les données du projet.
 
 
 \chapter{R CMD check et intégration continue}

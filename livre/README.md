@@ -1,14 +1,28 @@
 # Livre — Bonnes pratiques de développement de packages R
 
-Manuscrit complet en deux formats sources :
+Manuscrit en trois formats :
 
-- `livre-bonnes-pratiques-R.Rmd` : version R Markdown (RStudio, bookdown ou rmarkdown) ;
-- `livre-bonnes-pratiques-R.tex` : version LaTeX avec classe `book` (chapitres, table des matières, en-têtes) ;
-- `livre-bonnes-pratiques-R.pdf` : version PDF générée par script (page de titre, sommaire, chapitres, blocs de code, pagination).
+- `livre-bonnes-pratiques-R.Rmd` : version R Markdown (RStudio, bookdown ou rmarkdown), avec `fontsize=12pt` pour le PDF via Pandoc ;
+- `livre-bonnes-pratiques-R.tex` : version LaTeX avec classe `book` en **12 pt** (chapitres, table des matières, en-têtes) ;
+- `livre-bonnes-pratiques-R.pdf` : version PDF générée par script pour lecture rapide ; la référence pour une édition professionnelle reste le `.tex` compilé avec XeLaTeX ou LuaLaTeX.
 
-## Contenu
+## Structure
 
-15 chapitres : anatomie d'un package, DESCRIPTION, roxygen2, NAMESPACE, devtools, usethis, styler, lintr, goodpractice, covr, testthat, R CMD check et intégration continue, vignettes et pkgdown, publication CRAN et maintenance — plus 4 annexes (étude de cas `tempconvert`, références des fonctions et arguments) et une bibliographie.
+11 chapitres numérotés :
+
+1. Introduction et anatomie des packages R
+2. Le fichier DESCRIPTION
+3. Documentation et namespace avec roxygen2
+4. Cycle de développement avec devtools et usethis
+5. Formatage et analyse statique avec styler et lintr
+6. Audit et couverture avec goodpractice et covr
+7. Tests unitaires et avancés avec testthat
+8. R CMD check et intégration continue
+9. Documentation pkgdown et gestion des données
+10. API stable et dépendances
+11. Publication, maintenance et release
+
+Annexes non numérotées : étude de cas `tempconvert`, références des fonctions et arguments, conclusion et bibliographie.
 
 ## Compiler le PDF LaTeX
 
@@ -23,8 +37,8 @@ La double compilation génère la table des matières. Sous RStudio : ouvrir le 
 
 ## Rendre le Rmd
 
-Ouvrir `livre-bonnes-pratiques-R.Rmd` dans RStudio puis *Knit* vers PDF (XeLaTeX) ou HTML. Pour une édition de type livre avec chapitres numérotés, configurer `bookdown::pdf_book` avec un fichier `_bookdown.yml`.
+Ouvrir `livre-bonnes-pratiques-R.Rmd` dans RStudio puis *Knit* vers PDF (XeLaTeX) ou HTML. Le YAML demande `fontsize=12pt` via Pandoc.
 
 ## Pagination
 
-Le nombre de pages exact (cible : 180 pages) dépend de la mise en page à la compilation ; il peut être ajusté via la taille de police, les marges et l'interlignage dans le préambule du `.tex`.
+Le nombre de pages exact dépend de la distribution LaTeX et de la mise en page. Le document est configuré en 12 pt ; pour ajuster le volume, modifier `\linespread{...}`, la taille de police ou les marges dans le préambule du `.tex`, puis recompiler.

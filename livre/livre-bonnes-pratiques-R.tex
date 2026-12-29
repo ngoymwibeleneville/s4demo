@@ -1,4 +1,4 @@
-\documentclass[11pt,a4paper]{book}
+\documentclass[12pt,a4paper]{book}
 \usepackage{iftex}
 \ifPDFTeX
   \usepackage[utf8]{inputenc}
@@ -58,9 +58,8 @@ Chaque chapitre combine trois dimensions :
 
 Le package \textbf{tempconvert}, construit pas à pas dans l'annexe A, sert de cas d'application transversal : il est utilisé pour illustrer le formatage, le linting, les tests, la couverture et la vérification finale.
 
-\par\noindent\rule{\linewidth}{0.4pt}\par
 
-\chapter{Introduction : l'écosystème des packages R}
+\chapter{Introduction et anatomie des packages R}
 
 \section{Pourquoi écrire un package plutôt que des scripts ?}
 
@@ -154,9 +153,9 @@ La qualité n'est pas une étape finale : elle est \textbf{continue}. Une bonne 
 Ce livre suit cette progression et donne, pour chaque outil, la syntaxe exacte des fonctions, les arguments essentiels et des exemples commentés.
 
 
-\chapter{Anatomie d'un package R}
+\section{Anatomie d'un package R}
 
-\section{La structure canonique}
+\subsection{La structure canonique}
 
 Un package R suit une arborescence normalisée par les conventions du CRAN. La commande \texttt{usethis::create\_package()} ou \texttt{devtools::create()} génère cette structure automatiquement. Voici la structure de référence que nous utiliserons tout au long de l'ouvrage :
 
@@ -214,9 +213,9 @@ Chaque élément joue un rôle précis :
 \item \texttt{.Rbuildignore} : fichiers exclus de la construction du package.
 \end{itemize}
 
-\section{Le rôle de chaque répertoire}
+\subsection{Le rôle de chaque répertoire}
 
-\subsection{Le répertoire R/}
+\subsubsection{Le répertoire R/}
 
 C'est le cœur du package. Les conventions recommandent :
 
@@ -230,19 +229,19 @@ C'est le cœur du package. Les conventions recommandent :
 \item l'absence de code exécuté au chargement autre que les hooks \texttt{.onLoad()} et \texttt{.onAttach()}.
 \end{itemize}
 
-\subsection{Le répertoire man/}
+\subsubsection{Le répertoire man/}
 
 Les fichiers \texttt{.Rd} sont des fichiers \textbf{générés}. Les modifier directement est une erreur de méthode : les modifications seraient perdues au prochain appel de \texttt{roxygen2::roxygenise()}. La source de vérité est toujours le code R annoté avec les tags roxygen.
 
-\subsection{Le répertoire tests/}
+\subsubsection{Le répertoire tests/}
 
 La structure \texttt{tests/testthat.R} est un point d'entrée unique utilisé par \texttt{R CMD check}. Les tests eux-mêmes résident dans \texttt{tests/testthat/}, un fichier par thème : \texttt{test-conversions.R}, \texttt{test-utils.R}.
 
-\subsection{Les fichiers à la racine}
+\subsubsection{Les fichiers à la racine}
 
 Le fichier \texttt{README.md} présente le package sur GitHub et, via \texttt{\{pkgdown\}}, sur le site du projet. Le fichier \texttt{LICENSE} précise les termes de distribution. Le fichier \texttt{.Rbuildignore} évite d'inclure des fichiers de travail (fichiers Rproj, cache, etc.) dans l'archive livrée.
 
-\section{Les conventions de nommage}
+\subsection{Les conventions de nommage}
 
 Les conventions de l'écosystème sont les suivantes :
 
@@ -259,7 +258,7 @@ Les conventions de l'écosystème sont les suivantes :
 \item les vignettes : nom descriptif en minuscules (\texttt{introduction.Rmd}).
 \end{itemize}
 
-\section{Bonnes pratiques de structuration}
+\subsection{Bonnes pratiques de structuration}
 
 \begin{itemize}
 \item Ne jamais éditer manuellement les fichiers de \texttt{man/} ou \texttt{NAMESPACE} ;
@@ -430,7 +429,7 @@ La version suit la convention \textbf{semantic versioning} : \texttt{0.1.0} pour
 \end{itemize}
 
 
-\chapter{Documenter avec roxygen2}
+\chapter{Documentation et namespace avec roxygen2}
 
 \section{Principe : la documentation comme code}
 
@@ -593,9 +592,9 @@ Pour documenter le package lui-même, créer un fichier \texttt{R/tempconvert-pa
 \end{itemize}
 
 
-\chapter{NAMESPACE, exports et cycles de chargement}
+\section{NAMESPACE, exports et cycles de chargement}
 
-\section{Le rôle du NAMESPACE}
+\subsection{Le rôle du NAMESPACE}
 
 Le fichier \texttt{NAMESPACE} est un fichier de configuration généré qui déclare :
 
@@ -614,7 +613,7 @@ Le fichier \texttt{NAMESPACE} est un fichier de configuration généré qui déc
 
 Il est généré par roxygen2 à partir des tags \texttt{@export} et \texttt{@importFrom}. Ne jamais l'éditer à la main.
 
-\section{Exporter ou non : la règle d'or}
+\subsection{Exporter ou non : la règle d'or}
 
 La règle recommandée par l'écosystème est \textbf{l'export minimal} : n'exporter que ce qui constitue l'API publique du package. Toutes les fonctions de support restent internes.
 
@@ -639,7 +638,7 @@ c_to_k <- function(celsius) {
 
 Dans le code du package, les fonctions internes s'appellent directement par leur nom. De l'extérieur, un utilisateur ne peut atteindre une fonction non exportée qu'en utilisant \texttt{tempconvert:::f\_to\_c}, ce qui est déconseillé.
 
-\section{Importer des fonctions}
+\subsection{Importer des fonctions}
 
 Pour utiliser une fonction d'un package importé, deux approches :
 
@@ -672,7 +671,7 @@ Bonnes pratiques :
 \item vérifier avec \texttt{R CMD check} que tous les imports sont réellement utilisés : un import inutilisé produit une note.
 \end{itemize}
 
-\section{Les hooks de chargement : .onLoad et .onAttach}
+\subsection{Les hooks de chargement : .onLoad et .onAttach}
 
 Deux hooks permettent d'initialiser des ressources au chargement du namespace :
 
@@ -700,7 +699,7 @@ Bonnes pratiques :
 \item éviter tout effet de bord lourd dans ces hooks.
 \end{itemize}
 
-\section{Enregistrement des méthodes S3}
+\subsection{Enregistrement des méthodes S3}
 
 Pour qu'une méthode S3 soit reconnue lors d'un \texttt{UseMethod()}, il faut l'enregistrer dans le NAMESPACE :
 
@@ -719,7 +718,7 @@ as.data.frame.tempconvert <- function(x, ...) {
 
 Le tag \texttt{@export} sur une méthode S3 provoque son enregistrement via \texttt{S3method()} dans le NAMESPACE. C'est la bonne pratique standard ; ne pas le faire provoque des erreurs de dispatch subtiles pour les utilisateurs.
 
-\section{Vérification du namespace}
+\subsection{Vérification du namespace}
 
 Commandes de diagnostic :
 
@@ -737,7 +736,7 @@ devtools::check(".")
 Une export incorrecte ou un import manquant apparaît immédiatement comme une erreur à \texttt{R CMD check}.
 
 
-\chapter{devtools : orchestrer le cycle de développement}
+\chapter{Cycle de développement avec devtools et usethis}
 
 \section{Positionnement}
 
@@ -957,13 +956,13 @@ devtools::release(".")
 \end{itemize}
 
 
-\chapter{usethis : industrialiser l'échafaudage}
+\section{usethis : industrialiser l'échafaudage}
 
-\section{Positionnement}
+\subsection{Positionnement}
 
 usethis est le package d'échafaudage \textbf{productif} de l'écosystème tidyverse. Là où devtools orchestre le cycle de vie, usethis automatise la création des fichiers et la configuration du projet : licence, README, tests, vignettes, actions GitHub, issues de release. Il évite les tâches répétitives et impose les conventions.
 
-\section{Créer un package : create\_package()}
+\subsection{Créer un package : create\_package()}
 
 \begin{codeR}
 usethis::create_package("tempconvert", open = FALSE)
@@ -998,7 +997,7 @@ usethis::create_package(
 )
 \end{codeR}
 
-\section{Compléter le DESCRIPTION : use\_description()}
+\subsection{Compléter le DESCRIPTION : use\_description()}
 
 \begin{codeR}
 usethis::use_description(fields = list(License = "MIT"), roxygen = TRUE)
@@ -1013,7 +1012,7 @@ Arguments :
 \item \texttt{roxygen} : booléen, met à jour la configuration roxygen.
 \end{itemize}
 
-\section{Gérer les licences : use\_mit\_license() et use\_gpl\_license()}
+\subsection{Gérer les licences : use\_mit\_license() et use\_gpl\_license()}
 
 \begin{codeR}
 # Licence MIT
@@ -1031,7 +1030,7 @@ Arguments de \texttt{use\_gpl\_license()} :
 
 Ces fonctions créent le fichier \texttt{LICENSE} et mettent à jour le champ \texttt{License} du \texttt{DESCRIPTION}.
 
-\section{Déclarer les dépendances : use\_package()}
+\subsection{Déclarer les dépendances : use\_package()}
 
 \begin{codeR}
 # Ajoute une dépendance dans Imports
@@ -1053,7 +1052,7 @@ Arguments :
 \item pour \texttt{use\_packages()} : \texttt{packages} est un vecteur de noms.
 \end{itemize}
 
-\section{Configurer les tests : use\_testthat()}
+\subsection{Configurer les tests : use\_testthat()}
 
 \begin{codeR}
 usethis::use_testthat(edition = 3)
@@ -1075,7 +1074,7 @@ usethis::use_test("conversions")
 
 Crée \texttt{tests/testthat/test-conversions.R} avec un squelette.
 
-\section{README, NEWS et contributions}
+\subsection{README, NEWS et contributions}
 
 \begin{codeR}
 # README à partir d'un Rmd
@@ -1103,7 +1102,7 @@ Arguments :
 \item \texttt{use\_cran\_comments()} : crée \texttt{cran-comments.md} à la racine.
 \end{itemize}
 
-\section{Intégration continue : use\_github\_action()}
+\subsection{Intégration continue : use\_github\_action()}
 
 \begin{codeR}
 # Vérifications R standard
@@ -1125,7 +1124,7 @@ Arguments :
 \item \texttt{permissions} et \texttt{env} permettent d'ajuster les permissions et variables d'environnement.
 \end{itemize}
 
-\section{Badges de cycle de vie}
+\subsection{Badges de cycle de vie}
 
 \begin{codeR}
 usethis::use_lifecycle_badge(level = "experimental")
@@ -1139,7 +1138,7 @@ Arguments :
 
 Ce badge s'insère dans le README et signale aux utilisateurs le statut de maturité de la fonctionnalité.
 
-\section{Bonnes pratiques avec usethis}
+\subsection{Bonnes pratiques avec usethis}
 
 \begin{itemize}
 \item créer le package avec \texttt{create\_package()} plutôt qu'à la main ;
@@ -1155,7 +1154,7 @@ Ce badge s'insère dans le README et signale aux utilisateurs le statut de matur
 \end{itemize}
 
 
-\chapter{styler : le formatage automatique du code}
+\chapter{Formatage et analyse statique avec styler et lintr}
 
 \section{Positionnement}
 
@@ -1296,13 +1295,13 @@ git diff --exit-code
 \end{itemize}
 
 
-\chapter{lintr : l'analyse statique de code}
+\section{lintr : l'analyse statique de code}
 
-\section{Positionnement}
+\subsection{Positionnement}
 
 lintr analyse le code R \textbf{sans l'exécuter} pour détecter des problèmes de qualité statique : longueur de ligne excessive, complexité cyclomatique trop élevée, variables utilisées sans être définies, appels à \texttt{T}/\texttt{F} au lieu de \texttt{TRUE}/\texttt{FALSE}, etc. C'est un filet de sécurité qui intercepte les erreurs fréquent avant l'exécution.
 
-\section{Linter un fichier : lint()}
+\subsection{Linter un fichier : lint()}
 
 \begin{codeR}
 lints <- lintr::lint("R/conversions.R")
@@ -1339,7 +1338,7 @@ lintr::lint(
 )
 \end{codeR}
 
-\section{Analyser un répertoire : lint\_dir()}
+\subsection{Analyser un répertoire : lint\_dir()}
 
 \begin{codeR}
 lintr::lint_dir("R")
@@ -1357,7 +1356,7 @@ Arguments :
 \item \texttt{relative\_path} : chemin relatif pour l'affichage des résultats.
 \end{itemize}
 
-\section{Analyser un package : lint\_package()}
+\subsection{Analyser un package : lint\_package()}
 
 \begin{codeR}
 lintr::lint_package(".")
@@ -1365,7 +1364,7 @@ lintr::lint_package(".")
 
 Analyse l'ensemble des fichiers R d'un package en respectant la configuration \texttt{.lintr}.
 
-\section{Configurer avec .lintr}
+\subsection{Configurer avec .lintr}
 
 Un fichier \texttt{.lintr} à la racine du projet configure l'analyse. Exemple :
 
@@ -1396,7 +1395,7 @@ Explication :
 \item \texttt{encoding} déclare l'encodage des fichiers.
 \end{itemize}
 
-\section{Les linters usuels}
+\subsection{Les linters usuels}
 
 \begin{itemize}
 \item \texttt{line\_length\_linter(length = 100)} : longueur maximale de ligne ;
@@ -1435,7 +1434,7 @@ lintr::lint(
 )
 \end{codeR}
 
-\section{Interpréter les résultats}
+\subsection{Interpréter les résultats}
 
 Un objet \texttt{lint} contient :
 
@@ -1472,7 +1471,7 @@ Bonnes pratiques :
 \end{itemize}
 
 
-\chapter{goodpractice : l'audit global de qualité}
+\chapter{Audit et couverture avec goodpractice et covr}
 
 \section{Positionnement}
 
@@ -1604,13 +1603,13 @@ Bonnes pratiques :
 \end{itemize}
 
 
-\chapter{covr : mesurer la couverture de tests}
+\section{covr : mesurer la couverture de tests}
 
-\section{Positionnement}
+\subsection{Positionnement}
 
 covr mesure la \textbf{couverture de code} d'une suite de tests : quelle proportion des lignes, des branches et des fonctions du package est exécutée lors des tests ? Un package testé à 80 \% offre une garantie différente d'un package testé à 30 \%. covr transforme cette intuition en mesure objective.
 
-\section{Mesurer la couverture d'un package : package\_coverage()}
+\subsection{Mesurer la couverture d'un package : package\_coverage()}
 
 \begin{codeR}
 cov <- covr::package_coverage(".")
@@ -1647,7 +1646,7 @@ Exemple avec vignettes :
 cov <- covr::package_coverage(".", type = "both", quiet = FALSE)
 \end{codeR}
 
-\section{Mesurer un fichier : file\_coverage()}
+\subsection{Mesurer un fichier : file\_coverage()}
 
 \begin{codeR}
 cov_fichier <- covr::file_coverage("R/conversions.R")
@@ -1671,7 +1670,7 @@ Arguments :
 
 Cette fonction est pratique pendant le développement pour vérifier qu'un nouveau fichier est bien couvert.
 
-\section{Produire un rapport : report()}
+\subsection{Produire un rapport : report()}
 
 \begin{codeR}
 covr::report(cov)
@@ -1696,7 +1695,7 @@ covr::report(cov, type = "text")
 covr::report(cov, type = "codecov")
 \end{codeR}
 
-\section{Localiser le code non couvert}
+\subsection{Localiser le code non couvert}
 
 \begin{codeR}
 # Liste les lignes non couvertes
@@ -1723,7 +1722,7 @@ print(zones_fragiles)
 
 Pour chaque zone identifiée, écrire un test qui l'exécute, puis relancer la mesure.
 
-\section{Objectifs de couverture et bonnes pratiques}
+\subsection{Objectifs de couverture et bonnes pratiques}
 
 \begin{itemize}
 \item viser au minimum \textbf{80 \%} de couverture de lignes pour un package public ;
@@ -1742,7 +1741,7 @@ Pour chaque zone identifiée, écrire un test qui l'exécute, puis relancer la m
 \end{itemize}
 
 
-\chapter{testthat : écrire des tests unitaires robustes}
+\chapter{Tests unitaires et avancés avec testthat}
 
 \section{Positionnement}
 
@@ -1876,6 +1875,123 @@ Le snapshot est enregistré dans \texttt{\_snaps/} et comparé à chaque exécut
 \end{itemize}
 \begin{itemize}
 \item viser une couverture élevée \textbf{et} des assertions significatives.
+\end{itemize}
+
+
+\section{Tests avancés avec testthat}
+
+\subsection{Helpers et configuration}
+
+Les helpers sont des fichiers partagés par tous les tests. Ils se placent dans \texttt{tests/testthat/helper-*.R}.
+
+\begin{codeR}
+# tests/testthat/helper-conversions.R
+expect_c_to_f <- function(celsius, expected) {
+  testthat::expect_equal(c_to_f(celsius), expected)
+}
+\end{codeR}
+
+Les helpers réduisent la duplication et rendent les tests plus lisibles.
+
+\subsection{Snapshots pour les sorties}
+
+\begin{codeR}
+testthat::test_that("le print produit la sortie attendue", {
+  testthat::expect_snapshot(print(c_to_f(100)))
+})
+\end{codeR}
+
+Les snapshots sont enregistrés dans \texttt{\_snaps/}. Ils détectent toute modification de sortie, y compris les espaces et les sauts de ligne.
+
+\subsection{Mocking avec local\_mocked\_bindings}
+
+\begin{codeR}
+testthat::test_that("la fonction gere les erreurs reseau", {
+  testthat::local_mocked_bindings(
+    fetch_data = function(...) stop("erreur reseau"),
+    .package = "tempconvert"
+  )
+  testthat::expect_error(fetch_data(), "erreur reseau")
+})
+\end{codeR}
+
+Arguments :
+
+\begin{itemize}
+\item les noms des fonctions à remplacer ;
+\end{itemize}
+\begin{itemize}
+\item \texttt{.package} : package contenant les fonctions ;
+\end{itemize}
+\begin{itemize}
+\item le code de test s’exécute avec les mocks actifs.
+\end{itemize}
+
+\subsection{Catalogue d’assertions}
+
+\begin{itemize}
+\item \texttt{expect\_equal(objet, attendu, tolerance = NULL)} : égalité avec tolérance ;
+\end{itemize}
+\begin{itemize}
+\item \texttt{expect\_identical(objet, attendu)} : identité stricte ;
+\end{itemize}
+\begin{itemize}
+\item \texttt{expect\_true(condition)} / \texttt{expect\_false(condition)} : conditions booléennes ;
+\end{itemize}
+\begin{itemize}
+\item \texttt{expect\_error(objet, regexp = NULL)} : attente d’une erreur ;
+\end{itemize}
+\begin{itemize}
+\item \texttt{expect\_warning(objet, regexp = NULL)} : attente d’un avertissement ;
+\end{itemize}
+\begin{itemize}
+\item \texttt{expect\_no\_error(objet)} / \texttt{expect\_no\_warning(objet)} : absence d’erreur ou d’avertissement ;
+\end{itemize}
+\begin{itemize}
+\item \texttt{expect\_snapshot(objet)} : capture de sortie ;
+\end{itemize}
+\begin{itemize}
+\item \texttt{expect\_named(objet, expected)} : noms attendus ;
+\end{itemize}
+\begin{itemize}
+\item \texttt{expect\_length(objet, n)} : longueur attendue.
+\end{itemize}
+
+\subsection{Tests de régression}
+
+Pour chaque bug corrigé, ajouter un test qui reproduit le bug :
+
+\begin{codeR}
+testthat::test_that("la conversion ne produit pas de NA pour zero", {
+  testthat::expect_false(anyNA(c_to_f(0)))
+})
+\end{codeR}
+
+\subsection{Lancer les tests}
+
+\begin{codeR}
+devtools::test(".")
+devtools::test(".", filter = "conversions")
+testthat::test_local(".")
+testthat::test_check("tempconvert")
+\end{codeR}
+
+\subsection{Bonnes pratiques de tests}
+
+\begin{itemize}
+\item tester les comportements, pas l’implémentation ;
+\end{itemize}
+\begin{itemize}
+\item couvrir les cas nominaux, limites et erreurs ;
+\end{itemize}
+\begin{itemize}
+\item utiliser \texttt{tolerance} pour les nombres ;
+\end{itemize}
+\begin{itemize}
+\item éviter les tests dépendants de l’ordre ;
+\end{itemize}
+\begin{itemize}
+\item viser une couverture élevée et des assertions significatives.
 \end{itemize}
 
 
@@ -2023,7 +2139,107 @@ Avant chaque release, disposer des résultats suivants :
 \end{itemize}
 
 
-\chapter{Vignettes, pkgdown et documentation de site}
+\section{Intégration continue avancée}
+
+\subsection{Matrices de versions de R}
+
+Un package doit souvent être vérifié sur plusieurs versions de R. GitHub Actions permet une matrice :
+
+\begin{codeR}
+name: R-CMD-check
+on: [push, pull_request]
+jobs:
+  R-CMD-check:
+    runs-on: macOS-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        r: ['3.6', '4.0', '4.3', 'devel']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: ${{ matrix.r }}
+      - uses: r-lib/actions/setup-pandoc@v2
+      - uses: r-lib/actions/setup-r-dependencies@v2
+      - run: Rscript -e 'devtools::check(args = "--as-cran", error_on = "warning")'
+\end{codeR}
+
+La matrice exécute le workflow sur plusieurs versions de R. \texttt{fail-fast: false} évite d’arrêter les autres jobs après un échec.
+
+\subsection{Cache des dépendances}
+
+Pour accélérer les exécutions, utiliser le cache de \texttt{setup-r-dependencies} :
+
+\begin{codeR}
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          cache: true
+\end{codeR}
+
+Le cache réduit le temps d’installation des packages à chaque job.
+
+\subsection{Couverture avec covr et Codecov}
+
+\begin{codeR}
+      - name: Coverage
+        run: Rscript -e 'covr::codecov()'
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+\end{codeR}
+
+\texttt{covr::codecov()} mesure la couverture et l’envoie à Codecov. Le token est stocké comme secret GitHub.
+
+\subsection{Déploiement de pkgdown}
+
+\begin{codeR}
+name: pkgdown
+on:
+  push:
+    branches: [main]
+jobs:
+  pkgdown:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+      - uses: r-lib/actions/setup-pandoc@v2
+      - uses: r-lib/actions/setup-r-dependencies@v2
+      - run: pkgdown::build_site_github_pages()
+        env:
+          GITHUB_PAT: ${{ secrets.GITHUB_PAT }}
+\end{codeR}
+
+\subsection{Vérification des packages dépendants}
+
+Avant une version majeure, vérifier les régressions avec \texttt{revdepcheck} :
+
+\begin{codeR}
+revdepcheck::revdep_check(num_workers = 4)
+\end{codeR}
+
+Argument \texttt{num\_workers} : nombre de workers parallèles.
+
+\subsection{Bonnes pratiques CI}
+
+\begin{itemize}
+\item tester plusieurs versions de R ;
+\end{itemize}
+\begin{itemize}
+\item faire échouer le workflow en cas d’avertissement ;
+\end{itemize}
+\begin{itemize}
+\item cacher les dépendances ;
+\end{itemize}
+\begin{itemize}
+\item exporter la couverture vers Codecov ;
+\end{itemize}
+\begin{itemize}
+\item déployer pkgdown uniquement sur la branche principale.
+\end{itemize}
+
+
+\chapter{Documentation pkgdown et gestion des données}
 
 \section{Les vignettes : les tutoriels du package}
 
@@ -2148,7 +2364,459 @@ Ce workflow reconstruit et déploie le site à chaque push sur la branche princi
 \end{itemize}
 
 
-\chapter{Publication sur le CRAN et maintenance du package}
+\section{Documentation avancée et sites pkgdown}
+
+\subsection{Héritage de paramètres}
+
+\begin{codeR}
+#' @inheritParams autre_fonction
+#' @export
+nouvelle_fonction <- function(x, ...) {
+  # implementation
+}
+\end{codeR}
+
+\texttt{@inheritParams} réutilise la documentation des arguments d’une autre fonction. Cela évite les duplications et garantit la cohérence.
+
+\subsection{Familles de fonctions}
+
+\begin{codeR}
+#' @family conversions
+#' @export
+c_to_k <- function(celsius) {
+  celsius + 273.15
+}
+\end{codeR}
+
+\texttt{@family} regroupe les fonctions dans une section « Voir aussi » de la documentation.
+
+\subsection{Mots-clés}
+
+\begin{codeR}
+#' @keywords internal
+"tempconvert"
+\end{codeR}
+
+\texttt{@keywords internal} exclut la documentation du package de l’index public.
+
+\subsection{Index de référence pkgdown}
+
+Le fichier \texttt{\_pkgdown.yml} organise la référence :
+
+\begin{codeR}
+reference:
+  - title: Conversions
+    contents:
+      - c_to_f
+      - c_to_k
+      - f_to_c
+  - title: Utilitaires
+    contents:
+      - simulate_temperatures
+\end{codeR}
+
+\subsection{Articles et vignettes}
+
+Les articles sont des vignettes publiées sur le site pkgdown. Ils peuvent être organisés en sections :
+
+\begin{codeR}
+navbar:
+  structure:
+    - intro
+    - reference
+    - articles
+\end{codeR}
+
+\subsection{Actualités}
+
+\texttt{pkgdown::build\_news(".")} construit la page d’actualités à partir de \texttt{NEWS.md}.
+
+\subsection{Templates personnalisés}
+
+pkgdown permet de personnaliser les templates avec des fichiers dans \texttt{inst/pkgdown/}. Cela peut être utilisé pour adapter les couleurs, le logo ou la structure du site.
+
+\subsection{Bonnes pratiques de documentation}
+
+\begin{itemize}
+\item factoriser la documentation avec \texttt{@inheritParams} ;
+\end{itemize}
+\begin{itemize}
+\item regrouper les fonctions avec \texttt{@family} ;
+\end{itemize}
+\begin{itemize}
+\item organiser la référence dans \texttt{\_pkgdown.yml} ;
+\end{itemize}
+\begin{itemize}
+\item maintenir \texttt{NEWS.md} pour alimenter les actualités ;
+\end{itemize}
+\begin{itemize}
+\item tester le site avec \texttt{pkgdown::build\_site(".")} avant publication.
+\end{itemize}
+
+
+\section{Données et fichiers dans les packages}
+
+\subsection{Ajouter un dataset avec use\_data}
+
+\begin{codeR}
+usethis::use_data(temperatures_ref, overwrite = TRUE)
+\end{codeR}
+
+Arguments :
+
+\begin{itemize}
+\item les datasets à enregistrer ;
+\end{itemize}
+\begin{itemize}
+\item \texttt{overwrite} : booléen, remplace les fichiers existants.
+\end{itemize}
+
+Cette fonction crée les fichiers \texttt{.rda} dans \texttt{data/} et met à jour la documentation.
+
+\subsection{Scripts de production dans data-raw}
+
+Un script \texttt{data-raw/temperatures.R} documente la construction des données :
+
+\begin{codeR}
+temperatures_ref <- c(0, 20, 37, 100, 212)
+usethis::use_data(temperatures_ref, overwrite = TRUE)
+\end{codeR}
+
+Le script reste versionné pour permettre la reproduction des données.
+
+\subsection{saveRDS et lazydata}
+
+Pour les gros datasets, préférer \texttt{saveRDS()} :
+
+\begin{codeR}
+saveRDS(temperatures_ref, "data/temperatures_ref.rds")
+\end{codeR}
+
+Le champ \texttt{LazyData: true} dans \texttt{DESCRIPTION} permet le chargement paresseux.
+
+\subsection{Fichiers dans inst/}
+
+Les fichiers de \texttt{inst/} sont installés tels quels. Pour les données externes :
+
+\begin{codeR}
+inst/
+└── extdata/
+    └── temperatures.csv
+\end{codeR}
+
+Accès avec \texttt{system.file()} :
+
+\begin{codeR}
+chemin <- system.file("extdata", "temperatures.csv", package = "tempconvert")
+donnees <- read.csv(chemin)
+\end{codeR}
+
+\subsection{Validation avec checkmate}
+
+\begin{codeR}
+checkmate::assert_numeric(celsius, len = NULL, any.missing = FALSE)
+\end{codeR}
+
+Arguments :
+
+\begin{itemize}
+\item \texttt{x} : objet à valider ;
+\end{itemize}
+\begin{itemize}
+\item \texttt{len} : longueur attendue ;
+\end{itemize}
+\begin{itemize}
+\item \texttt{any.missing} : autorise les valeurs manquantes.
+\end{itemize}
+
+\subsection{Bonnes pratiques de données}
+
+\begin{itemize}
+\item versionner les scripts de production dans \texttt{data-raw/} ;
+\end{itemize}
+\begin{itemize}
+\item utiliser \texttt{saveRDS()} pour les gros datasets ;
+\end{itemize}
+\begin{itemize}
+\item documenter chaque dataset avec roxygen2 ;
+\end{itemize}
+\begin{itemize}
+\item valider les données entrantes avec \texttt{checkmate} ;
+\end{itemize}
+\begin{itemize}
+\item éviter les fichiers binaires non nécessaires dans \texttt{inst/}.
+\end{itemize}
+
+
+\chapter{API stable et dépendances}
+
+\section{Pourquoi l’API est un contrat}
+
+Une API de package n’est pas seulement une liste de fonctions exportées : c’est un contrat entre les développeurs et les utilisateurs. Chaque fonction exportée engage la maintenance, la documentation, les tests et la compatibilité. À l’inverse, une fonction interne peut évoluer sans préavis, à condition de ne pas être utilisée par les utilisateurs.
+
+La règle d’or est donc double :
+
+\begin{itemize}
+\item exporter le moins possible, mais exporter proprement ce qui doit l’être ;
+\end{itemize}
+\begin{itemize}
+\item documenter chaque élément exporté comme une promesse de compatibilité.
+\end{itemize}
+
+\section{Exemple d’API minimale}
+
+\begin{codeR}
+#' Convertit des Celsius en Fahrenheit
+#'
+#' @param celsius vecteur numerique en degres Celsius.
+#' @return vecteur numerique en degres Fahrenheit.
+#' @export
+c_to_f <- function(celsius) {
+  if (!is.numeric(celsius)) {
+    stop("'celsius' doit etre numerique.", call. = FALSE)
+  }
+  celsius * 9 / 5 + 32
+}
+
+# Fonction interne : aucune export, aucun contrat public.
+.f_to_c_internal <- function(fahrenheit) {
+  (fahrenheit - 32) * 5 / 9
+}
+\end{codeR}
+
+Dans ce exemple, \texttt{c\_to\_f} est publique ; \texttt{.f\_to\_c\_internal} reste interne. Le point en début de nom signale une fonction de support, mais ce n’est pas une obligation : l’essentiel est l’absence de tag \texttt{@export}.
+
+\section{Nommage et conventions}
+
+Les conventions recommandées sont les suivantes :
+
+\begin{itemize}
+\item fonctions publiques : \texttt{snake\_case}, avec un verbe à l’infinitif ;
+\end{itemize}
+\begin{itemize}
+\item fonctions internes : même convention, mais sans export ;
+\end{itemize}
+\begin{itemize}
+\item classes S3 : nom de classe en minuscules, avec un point pour le suffixe de méthode ;
+\end{itemize}
+\begin{itemize}
+\item datasets : noms courts et descriptifs, en minuscules.
+\end{itemize}
+
+Exemples :
+
+\begin{codeR}
+# Public
+convert_temperature <- function(x, from = "C", to = "F") {
+  # implementation
+}
+
+# Interne
+.validate_temperature <- function(x) {
+  # implementation
+}
+\end{codeR}
+
+\section{Stabilité et semantic versioning}
+
+Le semantic versioning suit le format \texttt{majeur.mineur.correctif} :
+
+\begin{itemize}
+\item \texttt{0.1.0} : version initiale publique ;
+\end{itemize}
+\begin{itemize}
+\item \texttt{0.2.0} : ajout de fonctionnalités compatibles ;
+\end{itemize}
+\begin{itemize}
+\item \texttt{0.2.1} : correction de bugs ;
+\end{itemize}
+\begin{itemize}
+\item \texttt{1.0.0} : première version stable, l’API ne change plus librement ;
+\end{itemize}
+\begin{itemize}
+\item \texttt{2.0.0} : changement cassant, avec migration documentée.
+\end{itemize}
+
+Avant la version 1.0, les changements cassants sont tolérés mais doivent être annoncés. Après 1.0, ils nécessitent une majeure version et une note dans \texttt{NEWS.md}.
+
+\section{Dépréciation progressive avec lifecycle}
+
+\begin{codeR}
+lifecycle::deprecate_warn(
+  when = "0.3.0",
+  what = "ancienne_fonction()",
+  with = "nouvelle_fonction()"
+)
+\end{codeR}
+
+Arguments :
+
+\begin{itemize}
+\item \texttt{when} : version ou date de dépréciation ;
+\end{itemize}
+\begin{itemize}
+\item \texttt{what} : fonction ou argument déprécié ;
+\end{itemize}
+\begin{itemize}
+\item \texttt{with} : remplacement recommandé.
+\end{itemize}
+
+Variantes :
+
+\begin{itemize}
+\item \texttt{deprecate\_soft()} : avertissement doux, réservé aux utilisateurs directs ;
+\end{itemize}
+\begin{itemize}
+\item \texttt{deprecate\_stop()} : arrêt définitif avec erreur.
+\end{itemize}
+
+\section{Bonnes pratiques d’API}
+
+\begin{itemize}
+\item n’exporter que les fonctions réellement utiles aux utilisateurs ;
+\end{itemize}
+\begin{itemize}
+\item documenter les arguments, la valeur de retour et les exemples ;
+\end{itemize}
+\begin{itemize}
+\item annoncer les dépréciations avec lifecycle ;
+\end{itemize}
+\begin{itemize}
+\item tester les comportements publics, pas les internes ;
+\end{itemize}
+\begin{itemize}
+\item maintenir \texttt{NEWS.md} à jour à chaque version.
+\end{itemize}
+
+
+\section{Dépendances, versions et reproductibilité}
+
+\subsection{Les trois champs de dépendances}
+
+Le fichier \texttt{DESCRIPTION} distingue trois catégories :
+
+\begin{itemize}
+\item \texttt{Depends} : dépendances lourdes qui chargent R ou modifient la recherche ;
+\end{itemize}
+\begin{itemize}
+\item \texttt{Imports} : dépendances dont on utilise les fonctions avec \texttt{pkg::fonction()} ;
+\end{itemize}
+\begin{itemize}
+\item \texttt{Suggests} : dépendances optionnelles pour les exemples, vignettes ou tests.
+\end{itemize}
+
+La bonne pratique est de préférer \texttt{Imports} à \texttt{Depends}, et de réserver \texttt{Suggests} aux usages optionnels.
+
+\begin{codeR}
+usethis::use_package("dplyr", type = "Imports")
+usethis::use_packages(c("testthat", "covr"), type = "Suggests")
+\end{codeR}
+
+\subsection{Reproductibilité avec renv}
+
+\texttt{renv} fige les dépendances d’un projet dans un fichier \texttt{renv.lock}. Commandes essentielles :
+
+\begin{codeR}
+renv::init()
+renv::snapshot()
+renv::restore()
+renv::status()
+renv::update()
+\end{codeR}
+
+\begin{itemize}
+\item \texttt{init()} initialise un environnement isolé pour le projet ;
+\end{itemize}
+\begin{itemize}
+\item \texttt{snapshot()} enregistre l’état actuel des packages ;
+\end{itemize}
+\begin{itemize}
+\item \texttt{restore()} réinstalle les versions enregistrées ;
+\end{itemize}
+\begin{itemize}
+\item \texttt{status()} compare l’état actuel au lockfile ;
+\end{itemize}
+\begin{itemize}
+\item \texttt{update()} met à jour les dépendances.
+\end{itemize}
+
+Exemple de workflow :
+
+\begin{codeR}
+renv::init(bare = TRUE)
+renv::install("dplyr")
+renv::snapshot()
+\end{codeR}
+
+Argument \texttt{bare = TRUE} évite d’installer automatiquement les packages suggérés.
+
+\subsection{Installation avec pak et remotes}
+
+\texttt{pak} est une alternative moderne à \texttt{remotes} pour installer et inspecter les dépendances :
+
+\begin{codeR}
+pak::pkg_install("tempconvert", dependencies = TRUE)
+pak::pkg_install("user/repo@main")
+\end{codeR}
+
+Arguments :
+
+\begin{itemize}
+\item \texttt{pkg} : nom du package ou dépôt \texttt{user/repo} ;
+\end{itemize}
+\begin{itemize}
+\item \texttt{dependencies} : gestion des dépendances, \texttt{TRUE}, \texttt{FALSE} ou \texttt{NA}.
+\end{itemize}
+
+Avec \texttt{remotes} :
+
+\begin{codeR}
+remotes::install_github("utilisateur/tempconvert", ref = "main", dependencies = TRUE)
+\end{codeR}
+
+Arguments :
+
+\begin{itemize}
+\item \texttt{repo} : dépôt au format \texttt{utilisateur/nom} ;
+\end{itemize}
+\begin{itemize}
+\item \texttt{ref} : branche, tag ou commit ;
+\end{itemize}
+\begin{itemize}
+\item \texttt{dependencies} : gestion des dépendances ;
+\end{itemize}
+\begin{itemize}
+\item \texttt{upgrade} : stratégie de mise à niveau.
+\end{itemize}
+
+\subsection{Inspecter la session avec sessioninfo}
+
+\begin{codeR}
+sessioninfo::session_info()
+\end{codeR}
+
+Cette fonction produit un rapport lisible des versions de R, des packages chargés et des systèmes d’exploitation. Elle est utile pour reproduire un bug ou joindre un rapport à une issue.
+
+\subsection{Bonnes pratiques de dépendances}
+
+\begin{itemize}
+\item déclarer toutes les dépendances dans \texttt{DESCRIPTION} ;
+\end{itemize}
+\begin{itemize}
+\item utiliser des versions minimales lorsque nécessaire : \texttt{pkg (>= 1.0.0)} ;
+\end{itemize}
+\begin{itemize}
+\item éviter les dépendances lourdes inutiles ;
+\end{itemize}
+\begin{itemize}
+\item figer les versions pour les projets de production avec \texttt{renv} ;
+\end{itemize}
+\begin{itemize}
+\item documenter les dépendances optionnelles dans les vignettes.
+\end{itemize}
+
+
+\chapter{Publication, maintenance et release}
 
 \section{Préparer la soumission}
 
@@ -2656,6 +3324,7 @@ Bon usage : viser au moins 80 \% de couverture de lignes, prioriser les fonction
 \begin{itemize}
 \item \texttt{lifecycle::deprecate\_stop(when, what, with = NULL)} : arrête l'usage de la fonction dépréciée.
 \end{itemize}
+
 
 \chapter*{Conclusion}
 \addcontentsline{toc}{chapter}{Conclusion}

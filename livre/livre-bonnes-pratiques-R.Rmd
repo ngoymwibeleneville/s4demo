@@ -1411,6 +1411,18 @@ Bonnes pratiques :
 - traiter en priorité les contrôles en échec qui correspondent à des risques fonctionnels (robustesse, documentation) ;
 - combiner goodpractice avec lintr pour le détail et covr pour la couverture.
 
+## Intégrer goodpractice dans la CI
+
+```r
+goodpractice::gp(".", verbose = TRUE)
+```
+
+Cette commande peut être exécutée dans un workflow GitHub Actions pour suivre l'évolution de la qualité à chaque modification.
+
+## Limites de l'audit global
+
+goodpractice fournit une vision d'ensemble, mais ne remplace ni les tests unitaires ni la mesure de couverture. Un score élevé ne garantit pas l'absence de bugs : il signale surtout les écarts aux bonnes pratiques.
+
 
 ## covr : mesurer la couverture de tests
 
@@ -1508,6 +1520,26 @@ Pour chaque zone identifiée, écrire un test qui l'exécute, puis relancer la m
 - ne pas confondre couverture et qualité : un test qui exécute sans assertion ne prouve rien ;
 - intégrer la mesure dans la CI avec un export Codecov ou Coveralls ;
 - traiter `zero_coverage()` comme une liste de tâches de tests à écrire.
+
+### Couverture des vignettes
+
+```r
+cov <- covr::package_coverage(".", type = "both")
+```
+
+Le type `"both"` mesure la couverture produite par les tests et les vignettes, ce qui donne une vision plus complète du code exécuté.
+
+### Exemple de test pour une zone non couverte
+
+Si `zero_coverage()` signale la branche d'erreur de `c_to_f`, ajouter :
+
+```r
+testthat::test_that("une entrée non numerique est rejetee", {
+  testthat::expect_error(c_to_f("zero"))
+})
+```
+
+Ce test exécute la branche non couverte et vérifie le comportement attendu.
 
 
 # Tests unitaires et avancés avec testthat

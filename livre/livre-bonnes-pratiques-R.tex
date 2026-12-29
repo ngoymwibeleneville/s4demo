@@ -2001,6 +2001,18 @@ Bonnes pratiques :
 \item combiner goodpractice avec lintr pour le détail et covr pour la couverture.
 \end{itemize}
 
+\section{Intégrer goodpractice dans la CI}
+
+\begin{codeR}
+goodpractice::gp(".", verbose = TRUE)
+\end{codeR}
+
+Cette commande peut être exécutée dans un workflow GitHub Actions pour suivre l'évolution de la qualité à chaque modification.
+
+\section{Limites de l'audit global}
+
+goodpractice fournit une vision d'ensemble, mais ne remplace ni les tests unitaires ni la mesure de couverture. Un score élevé ne garantit pas l'absence de bugs : il signale surtout les écarts aux bonnes pratiques.
+
 
 \section{covr : mesurer la couverture de tests}
 
@@ -2138,6 +2150,26 @@ Pour chaque zone identifiée, écrire un test qui l'exécute, puis relancer la m
 \begin{itemize}
 \item traiter \texttt{zero\_coverage()} comme une liste de tâches de tests à écrire.
 \end{itemize}
+
+\subsection{Couverture des vignettes}
+
+\begin{codeR}
+cov <- covr::package_coverage(".", type = "both")
+\end{codeR}
+
+Le type \texttt{"both"} mesure la couverture produite par les tests et les vignettes, ce qui donne une vision plus complète du code exécuté.
+
+\subsection{Exemple de test pour une zone non couverte}
+
+Si \texttt{zero\_coverage()} signale la branche d'erreur de \texttt{c\_to\_f}, ajouter :
+
+\begin{codeR}
+testthat::test_that("une entrée non numerique est rejetee", {
+  testthat::expect_error(c_to_f("zero"))
+})
+\end{codeR}
+
+Ce test exécute la branche non couverte et vérifie le comportement attendu.
 
 
 \chapter{Tests unitaires et avancés avec testthat}

@@ -20,11 +20,12 @@
 \usepackage{hyperref}
 \hypersetup{colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black}
 \definecolor{codeframe}{gray}{0.75}
-\DefineVerbatimEnvironment{codeR}{Verbatim}{fontsize=\small,breaklines,frame=single,framesep=3pt,rulecolor=\color{codeframe}}
+\DefineVerbatimEnvironment{codeR}{Verbatim}{fontsize=\small,frame=single,framesep=3pt,rulecolor=\color{codeframe}}
 \setlist{itemsep=2pt,topsep=4pt}
 \titleformat{\chapter}[block]{\Large\bfseries}{\thechapter.}{0.6em}{}
 \titlespacing*{\chapter}{0pt}{-24pt}{18pt}
 \pagestyle{fancy}
+\setlength{\headheight}{14pt}
 \fancyhf{}
 \fancyhead[LE,RO]{\small\nouppercase\rightmark}
 \fancyhead[LO,RE]{\small\nouppercase\leftmark}
@@ -562,6 +563,90 @@ La version suit la convention \textbf{semantic versioning} : \texttt{0.1.0} pour
 \end{itemize}
 \begin{itemize}
 \item garder \texttt{Description} sous forme de phrases complètes, sans puces ni code.
+\end{itemize}
+
+\section{Exemple complet pour tempconvert}
+
+\begin{codeR}
+Package: tempconvert
+Version: 0.1.0
+Title: Convertit des Temperatures entre Celsius, Fahrenheit et Kelvin
+Description: Fournit des fonctions simples et testees pour convertir des
+    temperatures entre les echelles Celsius, Fahrenheit et Kelvin.
+Authors@R: person("Neville", "NGOY", role = c("aut", "cre"),
+    email = "neville@example.org")
+License: MIT + file LICENSE
+Encoding: UTF-8
+Imports:
+    stats
+Suggests:
+    testthat (>= 3.0.0),
+    covr,
+    knitr,
+    rmarkdown
+Config/testthat/edition: 3
+RoxygenNote: 7.3.2
+\end{codeR}
+
+Cet exemple illustre les champs indispensables et les dépendances optionnelles. Il peut servir de modèle pour un nouveau package.
+
+\section{Versions minimales de dépendances}
+
+Il est possible d'exiger une version minimale d'un package :
+
+\begin{codeR}
+Imports:
+    dplyr (>= 1.1.0),
+    stats
+\end{codeR}
+
+Cette contrainte évite des incompatibilités avec des fonctions récentes. Elle doit être justifiée par un usage réel.
+
+\section{Erreurs fréquentes dans DESCRIPTION}
+
+\begin{itemize}
+\item titre se terminant par un point ;
+\end{itemize}
+\begin{itemize}
+\item champ \texttt{Author} ou \texttt{Maintainer} absent alors que \texttt{Authors@R} est incomplet ;
+\end{itemize}
+\begin{itemize}
+\item licence non reconnue par le CRAN ;
+\end{itemize}
+\begin{itemize}
+\item dépendance utilisée dans le code mais absente de \texttt{Imports} ;
+\end{itemize}
+\begin{itemize}
+\item package de test absent de \texttt{Suggests} ;
+\end{itemize}
+\begin{itemize}
+\item encodage différent de \texttt{UTF-8}.
+\end{itemize}
+
+\section{Vérification du DESCRIPTION}
+
+\begin{codeR}
+devtools::check(".", args = "--as-cran")
+\end{codeR}
+
+La vérification signale les champs incohérents, les dépendances non déclarées et les métadonnées incomplètes.
+
+\section{Bonnes pratiques avancées}
+
+\begin{itemize}
+\item utiliser \texttt{Authors@R} plutôt que les champs séparés \texttt{Author} et \texttt{Maintainer} ;
+\end{itemize}
+\begin{itemize}
+\item déclarer la version minimale de R si nécessaire ;
+\end{itemize}
+\begin{itemize}
+\item maintenir \texttt{RoxygenNote} à jour ;
+\end{itemize}
+\begin{itemize}
+\item relire \texttt{Description} pour qu'elle soit compréhensible sans ouvrir le code ;
+\end{itemize}
+\begin{itemize}
+\item vérifier le \texttt{DESCRIPTION} à chaque release.
 \end{itemize}
 
 

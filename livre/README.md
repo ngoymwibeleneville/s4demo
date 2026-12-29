@@ -4,7 +4,7 @@ Manuscrit en trois formats :
 
 - `livre-bonnes-pratiques-R.Rmd` : version R Markdown (RStudio, bookdown ou rmarkdown), avec `fontsize=12pt` pour le PDF via Pandoc ;
 - `livre-bonnes-pratiques-R.tex` : version LaTeX avec classe `book` en **12 pt** (chapitres, table des matières, en-têtes) ;
-- `livre-bonnes-pratiques-R.pdf` : version PDF générée par script pour lecture rapide ; la référence pour une édition professionnelle reste le `.tex` compilé avec XeLaTeX ou LuaLaTeX.
+- `livre-bonnes-pratiques-R.pdf` : PDF compilé depuis le `.tex` avec Tectonic/XeLaTeX en 12 pt.
 
 ## Structure
 
@@ -41,4 +41,4 @@ Ouvrir `livre-bonnes-pratiques-R.Rmd` dans RStudio puis *Knit* vers PDF (XeLaTeX
 
 ## Pagination
 
-Le nombre de pages exact dépend de la distribution LaTeX et de la mise en page. Le document est configuré en 12 pt ; pour ajuster le volume, modifier `\linespread{...}`, la taille de police ou les marges dans le préambule du `.tex`, puis recompiler.
+Une compilation de référence avec Tectonic en 12 pt a été réalisée dans le sandbox. Le PDF fourni est issu de cette compilation. Le nombre de pages peut varier selon la distribution LaTeX ; pour ajuster le volume, modifier `\linespread{...}`, la taille de police ou les marges dans le préambule du `.tex`, puis recompiler.

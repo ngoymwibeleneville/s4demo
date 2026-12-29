@@ -355,6 +355,68 @@ La version suit la convention **semantic versioning** : `0.1.0` pour une premiè
 - relire les champs à chaque soumission CRAN : ce sont les premiers éléments contrôlés ;
 - garder `Description` sous forme de phrases complètes, sans puces ni code.
 
+## Exemple complet pour tempconvert
+
+```text
+Package: tempconvert
+Version: 0.1.0
+Title: Convertit des Temperatures entre Celsius, Fahrenheit et Kelvin
+Description: Fournit des fonctions simples et testees pour convertir des
+    temperatures entre les echelles Celsius, Fahrenheit et Kelvin.
+Authors@R: person("Neville", "NGOY", role = c("aut", "cre"),
+    email = "neville@example.org")
+License: MIT + file LICENSE
+Encoding: UTF-8
+Imports:
+    stats
+Suggests:
+    testthat (>= 3.0.0),
+    covr,
+    knitr,
+    rmarkdown
+Config/testthat/edition: 3
+RoxygenNote: 7.3.2
+```
+
+Cet exemple illustre les champs indispensables et les dépendances optionnelles. Il peut servir de modèle pour un nouveau package.
+
+## Versions minimales de dépendances
+
+Il est possible d'exiger une version minimale d'un package :
+
+```text
+Imports:
+    dplyr (>= 1.1.0),
+    stats
+```
+
+Cette contrainte évite des incompatibilités avec des fonctions récentes. Elle doit être justifiée par un usage réel.
+
+## Erreurs fréquentes dans DESCRIPTION
+
+- titre se terminant par un point ;
+- champ `Author` ou `Maintainer` absent alors que `Authors@R` est incomplet ;
+- licence non reconnue par le CRAN ;
+- dépendance utilisée dans le code mais absente de `Imports` ;
+- package de test absent de `Suggests` ;
+- encodage différent de `UTF-8`.
+
+## Vérification du DESCRIPTION
+
+```r
+devtools::check(".", args = "--as-cran")
+```
+
+La vérification signale les champs incohérents, les dépendances non déclarées et les métadonnées incomplètes.
+
+## Bonnes pratiques avancées
+
+- utiliser `Authors@R` plutôt que les champs séparés `Author` et `Maintainer` ;
+- déclarer la version minimale de R si nécessaire ;
+- maintenir `RoxygenNote` à jour ;
+- relire `Description` pour qu'elle soit compréhensible sans ouvrir le code ;
+- vérifier le `DESCRIPTION` à chaque release.
+
 
 # Documentation et namespace avec roxygen2
 

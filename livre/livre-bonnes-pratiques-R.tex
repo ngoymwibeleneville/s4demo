@@ -812,6 +812,47 @@ Pour documenter le package lui-même, créer un fichier \texttt{R/tempconvert-pa
 \item relire le HTML généré par pkgdown pour valider la lisibilité.
 \end{itemize}
 
+\section{Documentation des arguments complexes}
+
+Les arguments avec valeurs par défaut, \texttt{...} ou options particulières doivent être documentés explicitement :
+
+\begin{codeR}
+#' Calcule une moyenne avec gestion des valeurs manquantes
+#'
+#' @param x vecteur numerique.
+#' @param na.rm booléen, supprime les NA avant calcul.
+#' @param ... arguments transmis à la fonction de base.
+#' @return un nombre unique.
+#' @export
+moyenne_temp <- function(x, na.rm = TRUE, ...) {
+  mean(x, na.rm = na.rm, ...)
+}
+\end{codeR}
+
+Cette documentation précise le comportement par défaut et les arguments transmis, ce qui facilite l'usage par les utilisateurs.
+
+\section{Exemples avec dontrun}
+
+Pour les opérations coûteuses ou dépendant d'un accès externe, utiliser \texttt{\textbackslash\{\}dontrun\{\}} :
+
+\begin{codeR}
+#' @examples
+#' \dontrun{
+#' remotes::install_github("utilisateur/tempconvert")
+#' }
+\end{codeR}
+
+Les exemples \texttt{\textbackslash\{\}dontrun\{\}} sont présents dans la documentation mais ne sont pas exécutés pendant \texttt{R CMD check}.
+
+\section{Vérification de la documentation}
+
+\begin{codeR}
+devtools::document(".")
+devtools::check(".")
+\end{codeR}
+
+La documentation doit être régénérée après chaque modification des tags, puis vérifiée pour détecter les incohérences.
+
 
 \section{NAMESPACE, exports et cycles de chargement}
 
@@ -954,7 +995,52 @@ devtools::load_all(".")
 devtools::check(".")
 \end{codeR}
 
-Une export incorrecte ou un import manquant apparaît immédiatement comme une erreur à \texttt{R CMD check}.
+Une exportation incorrecte ou un import manquant apparaît immédiatement comme une erreur à \texttt{R CMD check}.
+
+\subsection{Hook supplémentaire : .onUnload}
+
+Le hook \texttt{.onUnload} permet de nettoyer des ressources lors de la déchargement du namespace :
+
+\begin{codeR}
+.onUnload <- function(libpath) {
+  # Libère les ressources nécessaires.
+}
+\end{codeR}
+
+Il est utile pour les packages qui allouent des ressources externes, mais doit rester léger.
+
+\subsection{Erreurs courantes de namespace}
+
+\begin{itemize}
+\item fonction exportée sans tag \texttt{@export} ;
+\end{itemize}
+\begin{itemize}
+\item méthode S3 non enregistrée ;
+\end{itemize}
+\begin{itemize}
+\item import déclaré mais inutilisé ;
+\end{itemize}
+\begin{itemize}
+\item namespace non chargeable après installation ;
+\end{itemize}
+\begin{itemize}
+\item dépendance manquante dans \texttt{DESCRIPTION}.
+\end{itemize}
+
+\subsection{Diagnostic avancé}
+
+\begin{codeR}
+# Liste les exports publics
+getNamespaceExports("tempconvert")
+
+# Recharge le package en mode développement
+devtools::load_all(".", reset = TRUE)
+
+# Vérifie la cohérence globale
+devtools::check(".")
+\end{codeR}
+
+Ces commandes permettent de localiser rapidement les problèmes d'API et de cycle de chargement.
 
 
 \chapter{Cycle de développement avec devtools et usethis}

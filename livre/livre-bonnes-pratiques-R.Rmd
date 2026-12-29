@@ -530,6 +530,47 @@ Pour documenter le package lui-même, créer un fichier `R/tempconvert-package.R
 - ne jamais documenter avec des tags orphelins : vérifier avec `devtools::check()` ;
 - relire le HTML généré par pkgdown pour valider la lisibilité.
 
+## Documentation des arguments complexes
+
+Les arguments avec valeurs par défaut, `...` ou options particulières doivent être documentés explicitement :
+
+```r
+#' Calcule une moyenne avec gestion des valeurs manquantes
+#'
+#' @param x vecteur numerique.
+#' @param na.rm booléen, supprime les NA avant calcul.
+#' @param ... arguments transmis à la fonction de base.
+#' @return un nombre unique.
+#' @export
+moyenne_temp <- function(x, na.rm = TRUE, ...) {
+  mean(x, na.rm = na.rm, ...)
+}
+```
+
+Cette documentation précise le comportement par défaut et les arguments transmis, ce qui facilite l'usage par les utilisateurs.
+
+## Exemples avec dontrun
+
+Pour les opérations coûteuses ou dépendant d'un accès externe, utiliser `\dontrun{}` :
+
+```r
+#' @examples
+#' \dontrun{
+#' remotes::install_github("utilisateur/tempconvert")
+#' }
+```
+
+Les exemples `\dontrun{}` sont présents dans la documentation mais ne sont pas exécutés pendant `R CMD check`.
+
+## Vérification de la documentation
+
+```r
+devtools::document(".")
+devtools::check(".")
+```
+
+La documentation doit être régénérée après chaque modification des tags, puis vérifiée pour détecter les incohérences.
+
 
 ## NAMESPACE, exports et cycles de chargement
 
@@ -648,7 +689,42 @@ devtools::load_all(".")
 devtools::check(".")
 ```
 
-Une export incorrecte ou un import manquant apparaît immédiatement comme une erreur à `R CMD check`.
+Une exportation incorrecte ou un import manquant apparaît immédiatement comme une erreur à `R CMD check`.
+
+### Hook supplémentaire : .onUnload
+
+Le hook `.onUnload` permet de nettoyer des ressources lors de la déchargement du namespace :
+
+```r
+.onUnload <- function(libpath) {
+  # Libère les ressources nécessaires.
+}
+```
+
+Il est utile pour les packages qui allouent des ressources externes, mais doit rester léger.
+
+### Erreurs courantes de namespace
+
+- fonction exportée sans tag `@export` ;
+- méthode S3 non enregistrée ;
+- import déclaré mais inutilisé ;
+- namespace non chargeable après installation ;
+- dépendance manquante dans `DESCRIPTION`.
+
+### Diagnostic avancé
+
+```r
+# Liste les exports publics
+getNamespaceExports("tempconvert")
+
+# Recharge le package en mode développement
+devtools::load_all(".", reset = TRUE)
+
+# Vérifie la cohérence globale
+devtools::check(".")
+```
+
+Ces commandes permettent de localiser rapidement les problèmes d'API et de cycle de chargement.
 
 
 # Cycle de développement avec devtools et usethis

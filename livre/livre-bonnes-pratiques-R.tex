@@ -1481,7 +1481,7 @@ Ce badge s'insère dans le README et signale aux utilisateurs le statut de matur
 \item utiliser \texttt{use\_testthat(edition = 3)} dès l'origine ;
 \end{itemize}
 \begin{itemize}
-\item ajouter les workflows GitHub Actions dès la première version pour un feedback continu ;
+\item ajouter les actions GitHub dès la première version pour un retour continu des contrôles ;
 \end{itemize}
 \begin{itemize}
 \item utiliser \texttt{use\_release\_issue()} à chaque préparation de version CRAN.
@@ -3424,9 +3424,9 @@ Arguments de \texttt{release()} :
 \item \texttt{manual} : booléen, impose une relecture manuelle.
 \end{itemize}
 
-\section{Soumettre et répondre aux reviewers}
+\section{Soumettre et répondre aux relecteurs}
 
-La soumission se fait via \texttt{devtools::release()} ou manuellement sur le portail CRAN. Les reviewers peuvent demander des modifications ; y répondre point par point dans \texttt{cran-comments.md} est la bonne pratique.
+La soumission se fait par \texttt{devtools::release()} ou manuellement sur le portail CRAN. Les relecteurs peuvent demander des modifications ; y répondre point par point dans \texttt{cran-comments.md} est la bonne pratique.
 
 \section{Installer et diffuser le package}
 
@@ -3457,7 +3457,7 @@ Arguments de \texttt{install\_github()} :
 \item \texttt{upgrade} : stratégie de mise à niveau des dépendances.
 \end{itemize}
 
-\section{Versioning et cycles de vie avec lifecycle}
+\section{Gestion des versions et cycles de vie avec lifecycle}
 
 Utiliser lifecycle pour communiquer les changements d'API :
 
@@ -3499,13 +3499,13 @@ usethis::use_lifecycle_badge(level = "deprecated")
 \section{Maintenance continue}
 
 \begin{itemize}
-\item répondre aux issues et pull requests dans un délai raisonnable ;
+\item répondre aux demandes et pull requests dans un délai raisonnable ;
 \end{itemize}
 \begin{itemize}
 \item tester les régressions à chaque version avec la suite de tests ;
 \end{itemize}
 \begin{itemize}
-\item vérifier les packages dépendants avec \texttt{revdepcheck} avant une release majeure ;
+\item vérifier les packages dépendants avec \texttt{revdepcheck} avant une version majeure ;
 \end{itemize}
 \begin{itemize}
 \item documenter chaque changement dans NEWS.md ;
@@ -3513,6 +3513,42 @@ usethis::use_lifecycle_badge(level = "deprecated")
 \begin{itemize}
 \item planifier la dépréciation progressive plutôt que les ruptures brutales.
 \end{itemize}
+
+\section{Checklist de release CRAN}
+
+Avant de soumettre une version :
+
+\begin{enumerate}
+\item lancer \texttt{devtools::check(args = "--as-cran")} ;
+\end{enumerate}
+\begin{enumerate}
+\item vérifier le score avec \texttt{goodpractice::gp()} ;
+\end{enumerate}
+\begin{enumerate}
+\item mesurer la couverture avec \texttt{covr::package\_coverage()} ;
+\end{enumerate}
+\begin{enumerate}
+\item vérifier les packages dépendants avec \texttt{revdepcheck::revdep\_check()} ;
+\end{enumerate}
+\begin{enumerate}
+\item mettre à jour \texttt{NEWS.md} et \texttt{cran-comments.md}.
+\end{enumerate}
+
+\section{Exemple de NEWS.md}
+
+\begin{codeR}
+# tempconvert 0.2.0
+
+## Changements
+
+- Ajout de la fonction `f_to_c()` ;
+- Dépréciation de `ancienne_fonction()` ;
+- Correction d'un bug dans la gestion des valeurs manquantes.
+\end{codeR}
+
+\section{Support utilisateurs}
+
+Demander \texttt{sessioninfo::session\_info()} aux utilisateurs qui signalent un bug facilite la reproduction du problème et la résolution rapide.
 
 
 \chapter*{Annexe A — Étude de cas : construction complète du package tempconvert}

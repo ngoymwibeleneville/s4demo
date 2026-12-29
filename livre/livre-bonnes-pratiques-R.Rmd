@@ -1044,7 +1044,7 @@ Ce badge s'insère dans le README et signale aux utilisateurs le statut de matur
 
 - créer le package avec `create_package()` plutôt qu'à la main ;
 - utiliser `use_testthat(edition = 3)` dès l'origine ;
-- ajouter les workflows GitHub Actions dès la première version pour un feedback continu ;
+- ajouter les actions GitHub dès la première version pour un retour continu des contrôles ;
 - utiliser `use_release_issue()` à chaque préparation de version CRAN.
 
 ### Préparer les contributions open source
@@ -2508,9 +2508,9 @@ Arguments de `release()` :
 - `args` : arguments pour R CMD check ;
 - `manual` : booléen, impose une relecture manuelle.
 
-## Soumettre et répondre aux reviewers
+## Soumettre et répondre aux relecteurs
 
-La soumission se fait via `devtools::release()` ou manuellement sur le portail CRAN. Les reviewers peuvent demander des modifications ; y répondre point par point dans `cran-comments.md` est la bonne pratique.
+La soumission se fait par `devtools::release()` ou manuellement sur le portail CRAN. Les relecteurs peuvent demander des modifications ; y répondre point par point dans `cran-comments.md` est la bonne pratique.
 
 ## Installer et diffuser le package
 
@@ -2533,7 +2533,7 @@ Arguments de `install_github()` :
 - `dependencies` : gestion des dépendances, `NA`, `TRUE` ou `FALSE` ;
 - `upgrade` : stratégie de mise à niveau des dépendances.
 
-## Versioning et cycles de vie avec lifecycle
+## Gestion des versions et cycles de vie avec lifecycle
 
 Utiliser lifecycle pour communiquer les changements d'API :
 
@@ -2564,11 +2564,37 @@ usethis::use_lifecycle_badge(level = "deprecated")
 
 ## Maintenance continue
 
-- répondre aux issues et pull requests dans un délai raisonnable ;
+- répondre aux demandes et pull requests dans un délai raisonnable ;
 - tester les régressions à chaque version avec la suite de tests ;
-- vérifier les packages dépendants avec `revdepcheck` avant une release majeure ;
+- vérifier les packages dépendants avec `revdepcheck` avant une version majeure ;
 - documenter chaque changement dans NEWS.md ;
 - planifier la dépréciation progressive plutôt que les ruptures brutales.
+
+## Checklist de release CRAN
+
+Avant de soumettre une version :
+
+1. lancer `devtools::check(args = "--as-cran")` ;
+2. vérifier le score avec `goodpractice::gp()` ;
+3. mesurer la couverture avec `covr::package_coverage()` ;
+4. vérifier les packages dépendants avec `revdepcheck::revdep_check()` ;
+5. mettre à jour `NEWS.md` et `cran-comments.md`.
+
+## Exemple de NEWS.md
+
+```markdown
+# tempconvert 0.2.0
+
+## Changements
+
+- Ajout de la fonction `f_to_c()` ;
+- Dépréciation de `ancienne_fonction()` ;
+- Correction d'un bug dans la gestion des valeurs manquantes.
+```
+
+## Support utilisateurs
+
+Demander `sessioninfo::session_info()` aux utilisateurs qui signalent un bug facilite la reproduction du problème et la résolution rapide.
 
 
 <!-- unnumbered -->

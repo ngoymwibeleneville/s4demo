@@ -1,0 +1,2863 @@
+---
+title: "Bonnes pratiques de développement de packages R"
+subtitle: "Qualité, tests et industrialisation des packages avec devtools, goodpractice, lintr, covr et styler"
+author: "Neville NGOY"
+date: "`r Sys.Date()`"
+output:
+  pdf_document:
+    latex_engine: xelatex
+    toc: true
+    number_sections: true
+    pandoc_args: ["-V", "fontsize=12pt"]
+  html_document:
+    toc: true
+    number_sections: true
+---
+
+<!-- unnumbered -->
+# Avant-propos
+
+Ce livre s'adresse aux statisticiens, data scientists, ingénieurs et étudiants qui développent des packages pour le langage R. Il ne se contente pas de présenter une liste d'outils : il explique une démarche d'ingénierie logicielle appliquée à l'écosystème R, depuis la structure minimale d'un package jusqu'à sa publication sur le CRAN et sa maintenance à long terme.
+
+Le fil rouge de l'ouvrage est une exigence simple et exigeante : tout package livré doit passer **R CMD check sans erreur, sans avertissement et sans note**, être documenté, testé, formaté de manière uniforme et couvert par des tests automatisés. Nous atteindrons cet objectif en mobilisant cinq outils de qualité particulièrement structurants : **devtools**, **goodpractice**, **lintr**, **covr** et **styler**, auxquels nous adjoindrons **usethis**, **roxygen2**, **testthat**, **rcmdcheck**, **pkgdown**, **remotes** et **lifecycle**.
+
+Chaque chapitre combine trois dimensions :
+
+- des rappels de théorie sur la conception logicielle et les conventions de l'écosystème R ;
+- des exemples concrets et reproductibles, avec les fonctions et les arguments utilisés ;
+- des bonnes pratiques validées par la communauté et par les règles de soumission du CRAN.
+
+Le package **tempconvert**, construit pas à pas dans l'annexe A, sert de cas d'application transversal : il est utilisé pour illustrer le formatage, le linting, les tests, la couverture et la vérification finale.
+
+
+# Introduction et anatomie des packages R
+
+## Pourquoi écrire un package plutôt que des scripts ?
+
+Un script R répond à un besoin ponctuel. Un package répond à un besoin **réutilisable, documenté, testé et maintenable**. La distinction est fondamentale : lorsque du code quitte le cadre du script pour devenir un package, il acquiert un contrat — des fonctions exportées, une documentation, des tests, des métadonnées — qui engage sa responsabilité envers les utilisateurs.
+
+Les avantages d'une démarche package sont multiples :
+
+- **Reproductibilité** : les dépendances sont déclarées et versionnées dans le fichier `DESCRIPTION`.
+- **Documentation** : l'aide est générée à partir du code source et passée au crible par les vérifications automatiques.
+- **Tests** : la suite de tests s'exécute de manière reproductible, localement et en intégration continue.
+- **Distribution** : le package s'installe avec une simple commande `install.packages()` ou `remotes::install_github()`.
+- **Crédibilité** : un package qui respecte les conventions du CRAN inspire confiance et facilite la collaboration.
+
+## Anatomie d'un écosystème : les acteurs
+
+L'écosystème de développement de packages R repose sur une séparation claire des responsabilités :
+
+- **usethis** fournit les *échafaudages* (scaffolding) : il crée les fichiers, les dossiers et la configuration initiale d'un projet ;
+- **roxygen2** produit la documentation et le namespace à partir de commentaires spéciaux dans le code ;
+- **devtools** orchestre le cycle de développement : charger, documenter, tester, vérifier, construire et installer ;
+- **styler** impose une charte typographique uniforme au code ;
+- **lintr** détecte les problèmes de qualité statique (complexité, usage de variables, longueur de ligne) ;
+- **goodpractice** agrège des contrôles pour évaluer la qualité globale d'un package ;
+- **covr** mesure la proportion de code exécutée par les tests ;
+- **testthat** fournit le cadre d'écriture des tests unitaires ;
+- **rcmdcheck** permet de lancer `R CMD check` de manière programmable ;
+- **pkgdown** transforme la documentation en site web ;
+- **remotes** facilite l'installation depuis GitHub ou tout autre dépôt distant ;
+- **lifecycle** organise les cycles de vie des fonctions : expérience, stable, obsolète, retirée.
+
+## La philosophie de la qualité continue
+
+La qualité n'est pas une étape finale : elle est **continue**. Une bonne pratique consiste à exécuter automatiquement les contrôles à chaque modification, idéalement à chaque commit via l'intégration continue. Le cycle vertueux est le suivant :
+
+1. modifier le code et le formater avec `styler` ;
+2. vérifier la statique avec `lintr` ;
+3. documenter avec `roxygen2` via `devtools::document()` ;
+4. tester avec `testthat` et mesurer avec `covr` ;
+5. auditer avec `goodpractice` ;
+6. vérifier avec `R CMD check` ;
+7. publier et archiver les résultats.
+
+Ce livre suit cette progression et donne, pour chaque outil, la syntaxe exacte des fonctions, les arguments essentiels et des exemples commentés.
+
+
+## Anatomie d'un package R
+
+### La structure canonique
+
+Un package R suit une arborescence normalisée par les conventions du CRAN. La commande `usethis::create_package()` ou `devtools::create()` génère cette structure automatiquement. Voici la structure de référence que nous utiliserons tout au long de l'ouvrage :
+
+```
+tempconvert/
+├── DESCRIPTION
+├── NAMESPACE
+├── LICENSE
+├── README.md
+├── R/
+│   ├── conversions.R
+│   └── utils.R
+├── man/
+│   ├── c_to_f.Rd
+│   └── c_to_k.Rd
+├── tests/
+│   ├── testthat.R
+│   └── testthat/
+│       ├── test-conversions.R
+│       └── test-utils.R
+├── vignettes/
+│   └── introduction.Rmd
+├── data-raw/
+├── inst/
+└── .Rbuildignore
+```
+
+Chaque élément joue un rôle précis :
+
+- `DESCRIPTION` : métadonnées du package (titre, version, auteur, dépendances, licence) ;
+- `NAMESPACE` : règles d'export et d'import des fonctions et méthodes ;
+- `R/` : code source R du package ;
+- `man/` : documentation au format Rd, générée par roxygen2 — ne pas l'éditer à la main ;
+- `tests/` : suite de tests unitaires organisée avec testthat ;
+- `vignettes/` : tutoriels longs au format R Markdown, compilés lors du build ;
+- `inst/` : fichiers installés tels quels dans le répertoire du package installé ;
+- `data-raw/` : scripts de production des données internes ;
+- `.Rbuildignore` : fichiers exclus de la construction du package.
+
+### Le rôle de chaque répertoire
+
+#### Le répertoire R/
+
+C'est le cœur du package. Les conventions recommandent :
+
+- un fichier par fonction principale ou par thème cohérent ;
+- des noms de fichiers en minuscules, avec des underscores : `conversions.R`, `utils.R` ;
+- l'absence de code exécuté au chargement autre que les hooks `.onLoad()` et `.onAttach()`.
+
+#### Le répertoire man/
+
+Les fichiers `.Rd` sont des fichiers **générés**. Les modifier directement est une erreur de méthode : les modifications seraient perdues au prochain appel de `roxygen2::roxygenise()`. La source de vérité est toujours le code R annoté avec les tags roxygen.
+
+#### Le répertoire tests/
+
+La structure `tests/testthat.R` est un point d'entrée unique utilisé par `R CMD check`. Les tests eux-mêmes résident dans `tests/testthat/`, un fichier par thème : `test-conversions.R`, `test-utils.R`.
+
+#### Les fichiers à la racine
+
+Le fichier `README.md` présente le package sur GitHub et, via `{pkgdown}`, sur le site du projet. Le fichier `LICENSE` précise les termes de distribution. Le fichier `.Rbuildignore` évite d'inclure des fichiers de travail (fichiers Rproj, cache, etc.) dans l'archive livrée.
+
+### Les conventions de nommage
+
+Les conventions de l'écosystème sont les suivantes :
+
+- les packages : minuscules, avec des chiffres si nécessaire, sans underscores (`tempconvert`, `dplyr`, `stringr`) ;
+- les fonctions : `snake_case` avec un verbe à l'infinitif (`c_to_f`, `convertTemperature`) — nous privilégierons `snake_case` uniforme ;
+- les tests : préfixe `test-` suivi du thème (`test-conversions.R`) ;
+- les vignettes : nom descriptif en minuscules (`introduction.Rmd`).
+
+### Bonnes pratiques de structuration
+
+- Ne jamais éditer manuellement les fichiers de `man/` ou `NAMESPACE` ;
+- conserver un fichier source R par responsabilité cohérente ;
+- réserver `inst/` aux fichiers qui doivent réellement être installés ;
+- exclure les fichiers superflus via `.Rbuildignore` pour alléger l'archive ;
+- versionner l'ensemble du projet avec Git dès sa création.
+
+### Flux de travail recommandé
+
+La structuration d'un package suit un cycle reproductible :
+
+1. créer l'arborescence avec `usethis::create_package()` ;
+2. déclarer les métadonnées et les dépendances dans `DESCRIPTION` ;
+3. écrire le code dans `R/` avec une documentation roxygen2 ;
+4. générer `man/` et `NAMESPACE` avec `devtools::document()` ;
+5. écrire les tests dans `tests/testthat/` ;
+6. vérifier avec `devtools::check(args = "--as-cran")` ;
+7. construire l'archive avec `devtools::build()` ;
+8. installer et tester le package construit.
+
+Ce cycle doit être exécuté à chaque modification importante. Il évite les dérives entre le code source, la documentation et l'archive livrée.
+
+### Exemple concret : initialiser tempconvert
+
+```r
+usethis::create_package("tempconvert", open = FALSE)
+usethis::use_mit_license()
+usethis::use_description(fields = list(
+  Title = "Convertit des Temperatures",
+  Description = "Fournit des fonctions de conversion de temperatures."
+))
+usethis::use_testthat(edition = 3)
+```
+
+Ces commandes produisent une base cohérente : licence, métadonnées et infrastructure de tests. Le développeur peut ensuite ajouter ses fichiers R et ses tests sans repartir de zéro.
+
+### Erreurs fréquentes à éviter
+
+- éditer directement les fichiers de `man/` ;
+- utiliser une dépendance sans la déclarer dans `DESCRIPTION` ;
+- placer du code exécutable à la racine du package ;
+- oublier les tests unitaires ;
+- laisser des fichiers temporaires dans l'archive ;
+- ne pas mettre à jour `README.md` et `NEWS.md`.
+
+### Checklist avant le premier check
+
+- l'arborescence correspond aux conventions du CRAN ;
+- chaque fonction exportée est documentée ;
+- les dépendances sont déclarées ;
+- les tests couvrent les comportements principaux ;
+- `.Rbuildignore` exclut les fichiers superflus ;
+- `devtools::check()` ne renvoie ni erreur, ni avertissement, ni note.
+
+### Exemple de fichiers sources
+
+Fichier `R/conversions.R` :
+
+```r
+#' Convertit des Celsius en Fahrenheit
+#'
+#' @param celsius vecteur numerique en degres Celsius.
+#' @return vecteur numerique en degres Fahrenheit.
+#' @export
+c_to_f <- function(celsius) {
+  if (!is.numeric(celsius)) {
+    stop("'celsius' doit etre numerique.", call. = FALSE)
+  }
+  celsius * 9 / 5 + 32
+}
+```
+
+Fichier `R/utils.R` :
+
+```r
+.validate_numeric <- function(x, name) {
+  if (!is.numeric(x)) {
+    stop(sprintf("'%s' doit etre numerique.", name), call. = FALSE)
+  }
+  invisible(TRUE)
+}
+```
+
+Cette séparation facilite la réutilisation des validations et rend les tests plus ciblés.
+
+### Fichier .Rbuildignore
+
+Le fichier `.Rbuildignore` exclut les éléments non nécessaires à l'archive :
+
+```
+^.*\.Rproj$
+^\.Rproj\.user$
+^\.git$
+^\.github$
+^data-raw$
+```
+
+Il évite d'inclure des fichiers de travail, des métadonnées Git ou des scripts de production dans le package livré.
+
+### Relation entre structure et maintenance
+
+Une structure claire réduit la dette technique : les fichiers sont faciles à localiser, les dépendances sont explicites et les contrôles automatiques peuvent s'exécuter sans ambiguïté. À l'inverse, une arborescence désordonnée complique les revues de code, les tests et les versions. Investir dans la structure dès le début est donc un choix de maintenance, pas seulement de forme.
+
+
+# Le fichier DESCRIPTION
+
+## Rôle et statut
+
+Le fichier `DESCRIPTION` est la carte d'identité du package. Il contient les métadonnées lus par `R CMD check`, par `install.packages()` et par les outils de dépendances. C'est un fichier **obligatoire** et **structuré** : chaque champ a un format attendu, et des champs mal formés provoquent des notes ou des avertissements à la vérification.
+
+## Les champs obligatoires
+
+Un `DESCRIPTION` minimal complet comprend les champs suivants :
+
+- `Package` : nom du package, identique au nom du dossier ;
+- `Version` : numéro de version au format `a.b.c` (convention semver) ;
+- `Title` : titre court, en case titre, sans point final ;
+- `Description` : une ou plusieurs phrases, avec une indentation de huit caractères pour les lignes suivantes ;
+- `Author` et `Maintainer` : ou, recommandé, le champ unique `Authors@R` en notation `person()` ;
+- `License` : identifiant de licence reconnue par le CRAN ;
+- `Encoding` : normalement `UTF-8`.
+
+Exemple de `DESCRIPTION` de référence :
+
+```
+Package: tempconvert
+Version: 0.1.0
+Title: Convertit des Temperatures entre Celsius, Fahrenheit et Kelvin
+Description: Fournit des fonctions simples et testees pour convertir des
+    temperatures entre les echelles Celsius, Fahrenheit et Kelvin.
+    Les fonctions sont vectoriisees et documentees.
+Authors@R: person("Neville", "NGOY", role = c("aut", "cre"),
+    email = "neville@example.org")
+License: MIT + file LICENSE
+Encoding: UTF-8
+RoxygenNote: 7.3.2
+```
+
+## La gestion fine des dépendances
+
+Les dépendances se déclarent dans trois champs distincts, dont le choix est une bonne pratique structurante :
+
+- `Depends` : dépendances **lourdes** qui chargent R ou modifient la recherche (R version, packages qui attachent des choses) — à utiliser avec parcimonie ;
+- `Imports` : dépendances dont on utilise les fonctions avec `pkg::fonc()` — c'est le choix recommandé pour la plupart des packages ;
+- `Suggests` : dépendances optionnelles utilisées pour les exemples, les vignettes ou les tests.
+
+Exemple :
+
+```
+Imports:
+    stats,
+    utils
+Suggests:
+    testthat (>= 3.0.0),
+    covr,
+    knitr,
+    rmarkdown
+Config/testthat/edition: 3
+```
+
+Bonnes pratiques :
+
+- préférer `Imports` à `Depends` pour les packages ;
+- déclarer dans `Suggests` tout package utilisé dans les exemples ou les tests, avec une version minimale si nécessaire ;
+- ne jamais utiliser `library()` dans le code du package : utiliser `pkg::fonction()` ;
+- vérifier la cohérence avec `devtools::check()` qui signale les dépendances non déclarées.
+
+## Authors@R : le standard moderne
+
+Le champ `Authors@R` est la méthode recommandée pour déclarer les auteurs. Il repose sur la fonction `person()` :
+
+```r
+Authors@R: person(
+  given = "Neville",
+  family = "NGOY",
+  role = c("aut", "cre"),
+  email = "neville@example.org",
+  comment = c(ROR = "00000000")
+)
+```
+
+Les rôles normalisés sont :
+
+- `aut` : auteur ;
+- `cre` : mainteneur (contact) — un seul par package ;
+- `cph` : détenteur des droits d'auteur ;
+- `ctb` : contributeur ;
+- `dtc` : détenteur du droit moral.
+
+## Licence et version
+
+Pour la licence, deux formes sont acceptées par le CRAN :
+
+- `MIT + file LICENSE` avec un fichier `LICENSE` contenant l'année et le titulaire ;
+- `GPL-3`, `GPL-2`, `Apache License 2.0`, etc., pour les licences usuelles.
+
+La version suit la convention **semantic versioning** : `0.1.0` pour une première version publique, puis `0.2.0` pour des ajouts de fonctionnalités, `0.1.1` pour des correctifs. Avant la version 1.0, l'API peut évoluer ; à partir de 1.0, les changements cassants doivent être annoncés via `lifecycle`.
+
+## Bonnes pratiques de maintenance du DESCRIPTION
+
+- mettre à jour `RoxygenNote` à chaque génération de documentation ;
+- déclarer la version minimale de R si des fonctionnalités récentes sont utilisées : `Depends: R (>= 3.5)` ;
+- relire les champs à chaque soumission CRAN : ce sont les premiers éléments contrôlés ;
+- garder `Description` sous forme de phrases complètes, sans puces ni code.
+
+## Exemple complet pour tempconvert
+
+```text
+Package: tempconvert
+Version: 0.1.0
+Title: Convertit des Temperatures entre Celsius, Fahrenheit et Kelvin
+Description: Fournit des fonctions simples et testees pour convertir des
+    temperatures entre les echelles Celsius, Fahrenheit et Kelvin.
+Authors@R: person("Neville", "NGOY", role = c("aut", "cre"),
+    email = "neville@example.org")
+License: MIT + file LICENSE
+Encoding: UTF-8
+Imports:
+    stats
+Suggests:
+    testthat (>= 3.0.0),
+    covr,
+    knitr,
+    rmarkdown
+Config/testthat/edition: 3
+RoxygenNote: 7.3.2
+```
+
+Cet exemple illustre les champs indispensables et les dépendances optionnelles. Il peut servir de modèle pour un nouveau package.
+
+## Versions minimales de dépendances
+
+Il est possible d'exiger une version minimale d'un package :
+
+```text
+Imports:
+    dplyr (>= 1.1.0),
+    stats
+```
+
+Cette contrainte évite des incompatibilités avec des fonctions récentes. Elle doit être justifiée par un usage réel.
+
+## Erreurs fréquentes dans DESCRIPTION
+
+- titre se terminant par un point ;
+- champ `Author` ou `Maintainer` absent alors que `Authors@R` est incomplet ;
+- licence non reconnue par le CRAN ;
+- dépendance utilisée dans le code mais absente de `Imports` ;
+- package de test absent de `Suggests` ;
+- encodage différent de `UTF-8`.
+
+## Vérification du DESCRIPTION
+
+```r
+devtools::check(".", args = "--as-cran")
+```
+
+La vérification signale les champs incohérents, les dépendances non déclarées et les métadonnées incomplètes.
+
+## Bonnes pratiques avancées
+
+- utiliser `Authors@R` plutôt que les champs séparés `Author` et `Maintainer` ;
+- déclarer la version minimale de R si nécessaire ;
+- maintenir `RoxygenNote` à jour ;
+- relire `Description` pour qu'elle soit compréhensible sans ouvrir le code ;
+- vérifier le `DESCRIPTION` à chaque release.
+
+
+# Documentation et namespace avec roxygen2
+
+## Principe : la documentation comme code
+
+roxygen2 inverse la relation classique entre code et documentation : au lieu d'écrire des fichiers `.Rd` séparés, on annote le code R avec des commentaires spéciaux préfixés par `#'`. Au moment de la génération, roxygen2 produit :
+
+- les fichiers `.Rd` dans `man/` ;
+- le fichier `NAMESPACE` ;
+- le fichier `DESCRIPTION` (champ `RoxygenNote` et collate).
+
+Cette approche garantit que la documentation reste **synchronisée avec le code** : une fonction sans documentation complète provoquera une note à `R CMD check`.
+
+## Les tags essentiels
+
+Voici les tags roxygen2 les plus utilisés, avec leur rôle :
+
+- `#' Titre court` : première ligne de titre de l'aide ;
+- `#' Description détaillée` : paragraphe de description ;
+- `#' @param nom description` : documente un argument de la fonction ;
+- `#' @return description` : décrit la valeur retournée ;
+- `#' @examples { code }` : exemples exécutables par les vérifications ;
+- `#' @export` : exporte la fonction dans le namespace ;
+- `#' @keywords internal` : marque une fonction interne non exposée dans l'index ;
+- `#' @noRd` : empêche la génération d'un fichier Rd (fonction interne) ;
+- `#' @inheritParams autre_fonction` : réutilise la documentation des paramètres d'une autre fonction ;
+- `#' @family nom` : regroupe des fonctions apparentées dans un lien « Voir aussi ».
+
+## Exemple complet
+
+```r
+#' Convertit des Celsius en Fahrenheit
+#'
+#' La conversion suit la formule F = C * 9/5 + 32.
+#' La fonction est vectorisee : elle accepte un vecteur de valeurs.
+#'
+#' @param celsius valeur numerique ou vecteur numerique en degres Celsius.
+#' @return un vecteur numerique de meme longueur que `celsius`, en degres Fahrenheit.
+#' @examples
+#' c_to_f(0)
+#' c_to_f(c(0, 20, 100))
+#' @export
+c_to_f <- function(celsius) {
+  celsius * 9 / 5 + 32
+}
+```
+
+Points de méthode :
+
+- chaque `@param` doit correspondre exactement au nom d'un argument de la fonction — `R CMD check` signale les écarts ;
+- `@return` doit décrire le type et la structure de la valeur retournée ;
+- les exemples doivent être **courts et exécutables** : ils sont lancés lors de `R CMD check` ;
+- `@export` est ce qui rend la fonction accessible aux utilisateurs via `tempconvert::c_to_f()`.
+
+## Générer la documentation
+
+La commande centrale est :
+
+```r
+roxygen2::roxygenise(".")
+```
+
+ou, de manière équivalente dans le cycle devtools :
+
+```r
+devtools::document(".")
+```
+
+Arguments de `roxygenise()` :
+
+- `package.dir` : chemin du package, par défaut `"."` ;
+- `roclets` : vecteurs de générateurs à exécuter, par défaut `c("collate", "namespace", "rd")` ;
+- `clean` : booléen, si `TRUE` supprime les fichiers Rd obsolètes avant régénération.
+
+Exemple avec sélection des roclets :
+
+```r
+roxygen2::roxygenise(".", roclets = c("rd", "namespace"), clean = TRUE)
+```
+
+## Documentation des données et des packages
+
+Pour documenter un jeu de données :
+
+```r
+#' Temperatures de reference
+#'
+#' Un jeu de donnees minimal de temperatures en Celsius.
+#'
+#' @format Un vecteur numerique de longueur 5.
+#' @source Donnees construites pour les exemples du livre.
+"temperatures_ref"
+```
+
+Pour documenter le package lui-même, créer un fichier `R/tempconvert-package.R` :
+
+```r
+#' tempconvert : conversions de temperatures
+#'
+#' Fonctions vectoriisees pour convertir entre Celsius, Fahrenheit et Kelvin.
+#'
+#' @keywords internal
+"tempconvert"
+```
+
+## Bonnes pratiques de documentation
+
+- documenter **toutes** les fonctions exportées, sans exception ;
+- fournir au moins un exemple exécutable par fonction exportée ;
+- utiliser `@inheritParams` pour factoriser la documentation des arguments communs ;
+- ne jamais documenter avec des tags orphelins : vérifier avec `devtools::check()` ;
+- relire le HTML généré par pkgdown pour valider la lisibilité.
+
+## Documentation des arguments complexes
+
+Les arguments avec valeurs par défaut, `...` ou options particulières doivent être documentés explicitement :
+
+```r
+#' Calcule une moyenne avec gestion des valeurs manquantes
+#'
+#' @param x vecteur numerique.
+#' @param na.rm booléen, supprime les NA avant calcul.
+#' @param ... arguments transmis à la fonction de base.
+#' @return un nombre unique.
+#' @export
+moyenne_temp <- function(x, na.rm = TRUE, ...) {
+  mean(x, na.rm = na.rm, ...)
+}
+```
+
+Cette documentation précise le comportement par défaut et les arguments transmis, ce qui facilite l'usage par les utilisateurs.
+
+## Exemples avec dontrun
+
+Pour les opérations coûteuses ou dépendant d'un accès externe, utiliser `\dontrun{}` :
+
+```r
+#' @examples
+#' \dontrun{
+#' remotes::install_github("utilisateur/tempconvert")
+#' }
+```
+
+Les exemples `\dontrun{}` sont présents dans la documentation mais ne sont pas exécutés pendant `R CMD check`.
+
+## Vérification de la documentation
+
+```r
+devtools::document(".")
+devtools::check(".")
+```
+
+La documentation doit être régénérée après chaque modification des tags, puis vérifiée pour détecter les incohérences.
+
+
+## NAMESPACE, exports et cycles de chargement
+
+### Le rôle du NAMESPACE
+
+Le fichier `NAMESPACE` est un fichier de configuration généré qui déclare :
+
+- les fonctions et datasets **exportés** (visibles par l'utilisateur) ;
+- les imports de fonctions depuis d'autres packages ;
+- l'enregistrement des méthodes S3 et S4 ;
+- les directives d'import global.
+
+Il est généré par roxygen2 à partir des tags `@export` et `@importFrom`. Ne jamais l'éditer à la main.
+
+### Exporter ou non : la règle d'or
+
+La règle recommandée par l'écosystème est **l'export minimal** : n'exporter que ce qui constitue l'API publique du package. Toutes les fonctions de support restent internes.
+
+Exemple d'API publique d'un package :
+
+```r
+#' @export
+c_to_f <- function(celsius) {
+  celsius * 9 / 5 + 32
+}
+
+#' @export
+c_to_k <- function(celsius) {
+  celsius + 273.15
+}
+
+# Fonction interne : pas de @export, accessible via tempconvert:::
+#.f_to_c <- function(fahrenheit) {
+#  (fahrenheit - 32) * 5 / 9
+#}
+```
+
+Dans le code du package, les fonctions internes s'appellent directement par leur nom. De l'extérieur, un utilisateur ne peut atteindre une fonction non exportée qu'en utilisant `tempconvert:::f_to_c`, ce qui est déconseillé.
+
+### Importer des fonctions
+
+Pour utiliser une fonction d'un package importé, deux approches :
+
+- qualification explicite : `stats::rnorm(10)` — recommandée, aucune directive d'import nécessaire ;
+- import ciblé avec roxygen : `#' @importFrom stats rnorm` puis appel direct `rnorm(10)`.
+
+Exemple :
+
+```r
+#' @importFrom stats rnorm
+#' @export
+simulate_temperatures <- function(n = 10) {
+  round(rnorm(n, mean = 20, sd = 5), 1)
+}
+```
+
+Bonnes pratiques :
+
+- préférer `stats::rnorm` en interne pour la lisibilité, ou `@importFrom` pour alléger le code ;
+- ne jamais faire `import(` ou `importFrom` global sans nécessité (`@import stats` est déconseillé) ;
+- vérifier avec `R CMD check` que tous les imports sont réellement utilisés : un import inutilisé produit une note.
+
+### Les hooks de chargement : .onLoad et .onAttach
+
+Deux hooks permettent d'initialiser des ressources au chargement du namespace :
+
+```r
+.onLoad <- function(libname, pkgname) {
+  # Initialisations lourdes, une seule fois par session R.
+  options(tempconvert.seuil = 0)
+}
+
+.onAttach <- function(libname, pkgname) {
+  # Message affiché quand l'utilisateur fait library(tempconvert).
+  packageStartupMessage("tempconvert chargé : conversions Celsius <-> Fahrenheit <-> Kelvin.")
+}
+```
+
+Bonnes pratiques :
+
+- réserver `.onLoad` aux initialisations une fois par session ;
+- utiliser `.onAttach` uniquement pour les messages de bienvenue ;
+- éviter tout effet de bord lourd dans ces hooks.
+
+### Enregistrement des méthodes S3
+
+Pour qu'une méthode S3 soit reconnue lors d'un `UseMethod()`, il faut l'enregistrer dans le NAMESPACE :
+
+```r
+#' @export
+print.tempconvert <- function(x, ...) {
+  cat("Objet tempconvert :\n")
+  NextMethod()
+}
+
+#' @export
+as.data.frame.tempconvert <- function(x, ...) {
+  as.data.frame(unclass(x))
+}
+```
+
+Le tag `@export` sur une méthode S3 provoque son enregistrement via `S3method()` dans le NAMESPACE. C'est la bonne pratique standard ; ne pas le faire provoque des erreurs de dispatch subtiles pour les utilisateurs.
+
+### Vérification du namespace
+
+Commandes de diagnostic :
+
+```r
+# Liste des fonctions exportées
+getNamespaceExports("tempconvert")
+
+# Vérifie que le namespace est chargeable
+devtools::load_all(".")
+
+# Contrôle complet
+devtools::check(".")
+```
+
+Une exportation incorrecte ou un import manquant apparaît immédiatement comme une erreur à `R CMD check`.
+
+### Hook supplémentaire : .onUnload
+
+Le hook `.onUnload` permet de nettoyer des ressources lors de la déchargement du namespace :
+
+```r
+.onUnload <- function(libpath) {
+  # Libère les ressources nécessaires.
+}
+```
+
+Il est utile pour les packages qui allouent des ressources externes, mais doit rester léger.
+
+### Erreurs courantes de namespace
+
+- fonction exportée sans tag `@export` ;
+- méthode S3 non enregistrée ;
+- import déclaré mais inutilisé ;
+- namespace non chargeable après installation ;
+- dépendance manquante dans `DESCRIPTION`.
+
+### Diagnostic avancé
+
+```r
+# Liste les exports publics
+getNamespaceExports("tempconvert")
+
+# Recharge le package en mode développement
+devtools::load_all(".", reset = TRUE)
+
+# Vérifie la cohérence globale
+devtools::check(".")
+```
+
+Ces commandes permettent de localiser rapidement les problèmes d'API et de cycle de chargement.
+
+
+# Cycle de développement avec devtools et usethis
+
+## Positionnement
+
+devtools est le **couteau suisse** du développement de packages R. Il regroupe les fonctions pour charger le code, générer la documentation, lancer les tests, vérifier le package, construire l'archive et l'installer. Sa philosophie : tout le cycle de vie du package tient en quelques appels de fonctions.
+
+## Charger le code : load_all()
+
+```r
+devtools::load_all(".")
+```
+
+`load_all()` simule l'installation du package : il source les fichiers de `R/`, génère la documentation si nécessaire et attache l'environnement. Arguments principaux :
+
+- `path` : chemin du package, par défaut `"."` ;
+- `reset` : booléen, réinitialise l'environnement avant chargement ;
+- `recompile` : booléen, recompile le code compilé (C/C++/Fortran) ;
+- `export_all` : booléen, si `TRUE` exporte toutes les fonctions (pratique en développement) ;
+- `helpers` : booléen, charge les fichiers d'aide ;
+- `attach_testthat` : booléen, attache testthat pour interagir avec les tests.
+
+Exemple complet :
+
+```r
+devtools::load_all(".", reset = TRUE, export_all = TRUE, helpers = TRUE)
+```
+
+## Documenter : document()
+
+```r
+devtools::document(".")
+```
+
+C'est un wrapper de `roxygen2::roxygenise()`. Arguments :
+
+- `path` : chemin du package ;
+- `roclets` : générateurs à exécuter, `NULL` pour les valeurs par défaut ;
+- `clean` : booléen, supprime les fichiers générés obsolètes.
+
+## Tester : test()
+
+```r
+devtools::test(".")
+```
+
+Arguments :
+
+- `pkg` : chemin du package ;
+- `filter` : expression régulière pour ne lancer que certains fichiers de tests ;
+- `stop_on_failure` : booléen, arrête en cas d'échec ;
+- `stop_on_warning` : booléen, arrête en cas d'avertissement.
+
+Exemple ciblé :
+
+```r
+devtools::test(".", filter = "conversions", stop_on_failure = TRUE)
+```
+
+## Vérifier : check()
+
+```r
+devtools::check(".")
+```
+
+C'est la fonction centrale de contrôle qualité. Arguments essentiels :
+
+- `pkg` : chemin du package ;
+- `document` : booléen ou `NULL`, régénère la documentation avant vérification ;
+- `args` : arguments passés à `R CMD check`, par défaut `"--as-cran"` pour simuler la soumission CRAN ;
+- `build_args` : arguments passés à la construction de l'archive ;
+- `manual` : booléen, construit aussi le manuel PDF ;
+- `cran` : booléen, active les vérifications spécifiques au CRAN ;
+- `incoming` : booléen, vérifie l'adéquation à une nouvelle soumission ;
+- `force_suggests` : booléen, force l'installation des packages `Suggests` ;
+- `error_on` : niveau déclenchant une erreur, `c("never", "error", "warning", "note")`.
+
+Exemple de vérification CRAN-like :
+
+```r
+devtools::check(
+  ".",
+  args = "--as-cran",
+  error_on = "warning",
+  force_suggests = TRUE
+)
+```
+
+## Construire et installer : build() et install()
+
+```r
+# Construit l'archive .tar.gz du package
+devtools::build(".")
+
+# Construit le binaire Windows/macOS si possible
+devtools::build(".", binary = TRUE)
+
+# Installe le package depuis l'arborescence source
+devtools::install(".", dependencies = NA, quiet = FALSE)
+```
+
+Arguments de `build()` :
+
+- `path` : chemin du package ;
+- `binary` : booléen, construit un binaire plutôt que la source ;
+- `manual` : booléen, inclut le manuel PDF ;
+- `resave_data` : booléen, resauve les données au format optimisé ;
+- `compact_vignettes` : méthode de compactage des vignettes, `"both"`, `"gsq"` ou `"gsq_pdftex"` ;
+- `build_args` : arguments supplémentaires pour la construction.
+
+Arguments de `install()` :
+
+- `pkg` : chemin du package ;
+- `dependencies` : gestion des dépendances, `NA` (dépendances par défaut), `TRUE` (aussi les Suggests) ou `FALSE` ;
+- `build` : booléen, construit avant installation ;
+- `args` : arguments supplémentaires pour l'installation ;
+- `quiet` : booléen, réduit les messages.
+
+## Préparer une version : release()
+
+```r
+devtools::release(".")
+```
+
+`release()` guide la soumission : vérifications, mise à jour du `NEWS`, demande de confirmation. Arguments :
+
+- `pkg` : chemin du package ;
+- `check` : booléen, lance les vérifications avant publication ;
+- `args` : arguments pour `R CMD check`, par défaut `"--as-cran"` ;
+- `manual` : booléen, demande une relecture manuelle.
+
+## Bonnes pratiques avec devtools
+
+- travailler toujours depuis la racine du package ;
+- utiliser `load_all()` en interactif, `check()` avant chaque commit important ;
+- lancer `check()` avec `args = "--as-cran"` pour anticiper la soumission ;
+- automatiser ces appels dans un script `Makefile` ou une action GitHub.
+
+## Automatiser le cycle de développement
+
+Un script shell peut enchaîner les contrôles avant une release :
+
+```bash
+#!/usr/bin/env bash
+set -e
+Rscript -e 'styler::style_pkg(".")'
+Rscript -e 'devtools::document(".")'
+Rscript -e 'devtools::test(".")'
+Rscript -e 'devtools::check(".", args = "--as-cran", error_on = "warning")'
+```
+
+Ce script garantit que le formatage, la documentation, les tests et la vérification sont exécutés dans le bon ordre. Il peut être lancé localement ou dans l'intégration continue.
+
+## Contrôles avant commit
+
+Avant chaque commit important, exécuter :
+
+```r
+styler::style_pkg(".")
+devtools::test(".")
+devtools::check(".", args = "--as-cran", error_on = "warning")
+```
+
+Ces contrôles réduisent les erreurs détectées tardivement et facilitent les revues de code.
+
+
+## usethis : industrialiser l'échafaudage
+
+### Positionnement
+
+usethis est le package d'échafaudage **productif** de l'écosystème tidyverse. Là où devtools orchestre le cycle de vie, usethis automatise la création des fichiers et la configuration du projet : licence, README, tests, vignettes, actions GitHub, issues de release. Il évite les tâches répétitives et impose les conventions.
+
+### Créer un package : create_package()
+
+```r
+usethis::create_package("tempconvert", open = FALSE)
+```
+
+Arguments :
+
+- `path` : chemin où créer le package ;
+- `fields` : liste de champs pour pré-remplir le `DESCRIPTION` ;
+- `rstudio` : booléen, ouvre le projet dans RStudio ;
+- `open` : booléen, ouvre le projet après création.
+
+Exemple avec champs préremplis :
+
+```r
+usethis::create_package(
+  "tempconvert",
+  fields = list(
+    Title = "Convertit des Temperatures",
+    Description = "Fournit des fonctions de conversion de temperatures.",
+    `Authors@R` = "person('Neville', 'NGOY', role = c('aut', 'cre'), email = 'neville@example.org')"
+  ),
+  open = FALSE
+)
+```
+
+### Compléter le DESCRIPTION : use_description()
+
+```r
+usethis::use_description(fields = list(License = "MIT"), roxygen = TRUE)
+```
+
+Arguments :
+
+- `fields` : liste des champs à ajouter ou modifier ;
+- `roxygen` : booléen, met à jour la configuration roxygen.
+
+### Gérer les licences : use_mit_license() et use_gpl_license()
+
+```r
+# Licence MIT
+usethis::use_mit_license()
+
+# Licence GPL version 3
+usethis::use_gpl_license(version = 3)
+```
+
+Arguments de `use_gpl_license()` :
+
+- `version` : version de la licence GPL, `2` ou `3`.
+
+Ces fonctions créent le fichier `LICENSE` et mettent à jour le champ `License` du `DESCRIPTION`.
+
+### Déclarer les dépendances : use_package()
+
+```r
+# Ajoute une dépendance dans Imports
+usethis::use_package("dplyr", type = "Imports")
+
+# Ajoute plusieurs packages Suggests pour les tests
+usethis::use_packages(c("testthat", "covr"), type = "Suggests")
+```
+
+Arguments :
+
+- `pkg` : nom du package ;
+- `type` : champ cible, `c("Depends", "Imports", "Suggests")` ;
+- pour `use_packages()` : `packages` est un vecteur de noms.
+
+### Configurer les tests : use_testthat()
+
+```r
+usethis::use_testthat(edition = 3)
+```
+
+Arguments :
+
+- `edition` : version de l'édition testthat, `3` pour l'édition actuelle.
+
+Cette fonction crée `tests/testthat.R` et renseigne `Config/testthat/edition: 3` dans le `DESCRIPTION`.
+
+Pour ajouter un fichier de test :
+
+```r
+usethis::use_test("conversions")
+```
+
+Crée `tests/testthat/test-conversions.R` avec un squelette.
+
+### README, NEWS et contributions
+
+```r
+# README à partir d'un Rmd
+usethis::use_readme_rmd(open = FALSE)
+
+# Fichier NEWS.md
+usethis::use_news_md()
+
+# Issues de release CRAN
+usethis::use_release_issue()
+
+# Commentaire de soumission CRAN
+usethis::use_cran_comments()
+```
+
+Arguments :
+
+- `use_readme_rmd()` : `open` contrôle l'ouverture du fichier après génération ;
+- `use_release_issue()` : crée un modèle d'issue pour suivre la préparation de la release ;
+- `use_cran_comments()` : crée `cran-comments.md` à la racine.
+
+### Intégration continue : use_github_action()
+
+```r
+# Vérifications R standard
+usethis::use_github_action("check-standard")
+
+# Commandes de type /pr-commands pour les reviewers
+usethis::use_github_action("pr-commands")
+
+# Pagination pkgdown
+usethis::use_pkgdown()
+```
+
+Arguments :
+
+- le premier argument de `use_github_action()` est le nom du workflow (`"check-standard"`, `"pr-commands"`, `"pkgdown"`, `"vignettes"`, etc.) ;
+- `permissions` et `env` permettent d'ajuster les permissions et variables d'environnement.
+
+### Badges de cycle de vie
+
+```r
+usethis::use_lifecycle_badge(level = "experimental")
+```
+
+Arguments :
+
+- `level` : niveau de stabilisation, `c("experimental", "maturing", "stable", "deprecated", "superseded")`.
+
+Ce badge s'insère dans le README et signale aux utilisateurs le statut de maturité de la fonctionnalité.
+
+### Bonnes pratiques avec usethis
+
+- créer le package avec `create_package()` plutôt qu'à la main ;
+- utiliser `use_testthat(edition = 3)` dès l'origine ;
+- ajouter les actions GitHub dès la première version pour un retour continu des contrôles ;
+- utiliser `use_release_issue()` à chaque préparation de version CRAN.
+
+### Préparer les contributions open source
+
+usethis peut créer les fichiers de contribution :
+
+```r
+usethis::use_code_of_conduct()
+usethis::use_contributor_guidelines()
+usethis::use_news_md()
+```
+
+- `use_code_of_conduct()` crée le code de conduite ;
+- `use_contributor_guidelines()` crée les guidelines pour les contributeurs ;
+- `use_news_md()` crée le fichier des actualités.
+
+Ces fichiers rendent le projet plus accessible et facilitent la collaboration.
+
+### Cohérence entre usethis et devtools
+
+usethis prépare la structure et la configuration, tandis que devtools exécute les contrôles. Les deux packages sont complémentaires : utiliser usethis pour initialiser, puis devtools pour documenter, tester et vérifier.
+
+
+# Formatage et analyse statique avec styler et lintr
+
+## Positionnement
+
+styler est le formateur de code R de l'écosystème tidyverse. Il impose une charte typographique **unique et automatique** : indentation, espacement, longueur de ligne, placement des accolades. L'objectif n'est pas esthétique mais **économique** : supprimer les discussions de style en revue de code et rendre le code prévisible.
+
+## Le style tidyverse
+
+Par défaut, styler applique `tidyverse_style()` :
+
+```r
+styler::tidyverse_style(indent_by = 2)
+```
+
+Arguments :
+
+- `indent_by` : nombre d'espaces pour l'indentation, `2` par défaut (convention tidyverse).
+
+## Formater un texte : style_text()
+
+```r
+styler::style_text("f<-function(x){return(x*9/5+32)}")
+```
+
+Renvoie le code formaté sous forme de texte. C'est la fonction la plus simple pour tester le formateur.
+
+## Formater un fichier : style_file()
+
+```r
+styler::style_file("R/conversions.R")
+```
+
+Arguments :
+
+- `path` : vecteur de chemins de fichiers à formater ;
+- `style` : fonction de style à appliquer, par défaut `tidyverse_style` ;
+- `cache_dir` : répertoire de cache pour éviter de re-formater les fichiers inchangés.
+
+Exemple avec plusieurs fichiers :
+
+```r
+styler::style_file(c("R/conversions.R", "R/utils.R"))
+```
+
+## Formater un répertoire : style_dir()
+
+```r
+styler::style_dir("R")
+```
+
+Arguments :
+
+- `path` : répertoire à parcourir ;
+- `filetype` : types de fichiers à traiter, `"R"`, `"Rmd"` ou les deux ;
+- `style` : fonction de style ;
+- `cache_dir` : répertoire de cache.
+
+Exemple ciblé :
+
+```r
+styler::style_dir("R", filetype = "R")
+```
+
+## Formater un package entier : style_pkg()
+
+```r
+styler::style_pkg(".")
+```
+
+C'est la commande de référence avant chaque commit : elle formate tous les fichiers R du package. Arguments :
+
+- `pkg` : chemin du package, par défaut `"."` ;
+- `style` : fonction de style ;
+- `...` : arguments transmis aux fonctions de formatage.
+
+Exemple avec style personnalisé :
+
+```r
+styler::style_pkg(".", style = styler::tidyverse_style(indent_by = 4))
+```
+
+## Intégration dans le flux de travail
+
+La bonne pratique est d'automatiser le formatage :
+
+1. avant chaque commit : `styler::style_pkg(".")` ;
+2. en pré-commit Git via un hook qui lance le formateur ;
+3. en intégration continue : un job qui vérifie que le code est déjà formaté (`style_pkg()` puis `git diff` pour détecter les écarts).
+
+Exemple de vérification en CI :
+
+```r
+styler::style_pkg(".")
+# Échoue si des fichiers ont été modifiés
+git diff --exit-code
+```
+
+## Bonnes pratiques avec styler
+
+- formater systématiquement, ne jamais désactiver le formateur sur du code livrable ;
+- utiliser la configuration par défaut tidyverse pour rester aligné avec la communauté ;
+- formater aussi les vignettes Rmd avec `style_dir(filetype = "Rmd")` ;
+- ne pas formater les fichiers générés (`man/`, `NAMESPACE`) : ils sont produits par roxygen2.
+
+## Formatage des vignettes Rmd
+
+```r
+styler::style_dir("vignettes", filetype = "Rmd")
+```
+
+Cette commande formate le code R contenu dans les vignettes, en plus des fichiers `.R` du package.
+
+## Choisir un style cohérent
+
+Le style doit être choisi une fois pour toute l'équipe. Par exemple, `indent_by = 2` suit la convention tidyverse, tandis que `indent_by = 4` peut être utilisé si le projet l'impose. L'important est la cohérence, pas la préférence personnelle.
+
+
+## lintr : l'analyse statique de code
+
+### Positionnement
+
+lintr analyse le code R **sans l'exécuter** pour détecter des problèmes de qualité statique : longueur de ligne excessive, complexité cyclomatique trop élevée, variables utilisées sans être définies, appels à `T`/`F` au lieu de `TRUE`/`FALSE`, etc. C'est un filet de sécurité qui intercepte les erreurs fréquent avant l'exécution.
+
+### Linter un fichier : lint()
+
+```r
+lints <- lintr::lint("R/conversions.R")
+print(lints)
+```
+
+Arguments de `lint()` :
+
+- `filename` : chemin du fichier à analyser ;
+- `linters` : liste de linters à appliquer, par défaut la configuration du projet ;
+- `cache` : booléen ou répertoire de cache ;
+- `parse_settings` : booléen, lit la configuration `.lintr` ;
+- `...` : arguments transmis aux linters.
+
+Exemple avec linters explicites :
+
+```r
+lintr::lint(
+  "R/conversions.R",
+  linters = list(
+    lintr::line_length_linter(100),
+    lintr::object_usage_linter()
+  )
+)
+```
+
+### Analyser un répertoire : lint_dir()
+
+```r
+lintr::lint_dir("R")
+```
+
+Arguments :
+
+- `path` : répertoire à analyser ;
+- `linters` : liste de linters ;
+- `relative_path` : chemin relatif pour l'affichage des résultats.
+
+### Analyser un package : lint_package()
+
+```r
+lintr::lint_package(".")
+```
+
+Analyse l'ensemble des fichiers R d'un package en respectant la configuration `.lintr`.
+
+### Configurer avec .lintr
+
+Un fichier `.lintr` à la racine du projet configure l'analyse. Exemple :
+
+```
+linters: linters_with_defaults(
+  line_length_linter(120),
+  object_usage_linter(),
+  cyclocomp_linter(complexity = 15)
+)
+encoding: UTF-8
+```
+
+Explication :
+
+- `linters_with_defaults()` part de la liste standard et y adjoint ou remplace des linters ;
+- `line_length_linter(120)` fixe la longueur maximale de ligne à 120 caractères ;
+- `object_usage_linter()` signale les variables assignées mais jamais utilisées, et inversement ;
+- `cyclocomp_linter(complexity = 15)` limite la complexité cyclomatique à 15 ;
+- `encoding` déclare l'encodage des fichiers.
+
+### Les linters usuels
+
+- `line_length_linter(length = 100)` : longueur maximale de ligne ;
+- `object_usage_linter()` : variables non utilisées ou non définies ;
+- `cyclocomp_linter(complexity = 15)` : complexité cyclomatique maximale ;
+- `assignment_linter()` : impose l'opérateur d'affectation `<-` ;
+- `semicolon_linter()` : interdit les points-virgules ;
+- `trailing_blank_linter()` : détecte les lignes vides en fin de fichier ;
+- `space_linter()` : vérifie l'espacement autour des opérateurs ;
+- `commented_code_linter()` : détecte du code commenté qui devrait être supprimé.
+
+Exemple d'usage :
+
+```r
+lintr::lint(
+  "R/conversions.R",
+  linters = lintr::linters_with_defaults(
+    line_length_linter(120),
+    cyclocomp_linter(complexity = 20)
+  )
+)
+```
+
+### Interpréter les résultats
+
+Un objet `lint` contient :
+
+- le fichier et la ligne concernée ;
+- le type de problème ;
+- le message explicatif.
+
+Exemple de sortie :
+
+```
+R/conversions.R:12:5: style: Assign with <-, not =.
+  f <- function(x) {
+```
+
+Bonnes pratiques :
+
+- traiter les lints comme des erreurs bloquantes en CI ;
+- configurer `.lintr` une fois pour toutes l'équipe ;
+- ne pas ignorer `object_usage_linter` : il détecte de vrais bugs ;
+- réconcilier la configuration lintr avec le formateur styler pour éviter les contradictions.
+
+### Traiter les lints
+
+La démarche recommandée est :
+
+1. lancer `lintr::lint_package(".")` ;
+2. corriger les problèmes un par un ;
+3. relancer l'analyse jusqu'à obtenir une sortie vide.
+
+### Combiner styler et lintr
+
+```r
+styler::style_pkg(".")
+lintr::lint_package(".")
+```
+
+styler corrige la forme du code, lintr détecte les problèmes statiques. Les deux outils sont complémentaires et doivent être utilisés ensemble.
+
+### Complexité cyclomatique
+
+`cyclocomp_linter(complexity = 15)` limite la complexité des fonctions. Une fonction trop complexe est difficile à tester et à maintenir ; la refactoriser en petites fonctions facilite la qualité du code.
+
+
+# Audit et couverture avec goodpractice et covr
+
+## Positionnement
+
+goodpractice fournit un **audit global** d'un package R. Là où lintr cible la statique du code et covr la couverture des tests, goodpractice agrège plusieurs contrôles dans un rapport unique avec un **score de qualité**. C'est l'outil tableau de bord : il répond à la question « ce package est-il en bonne santé ? ».
+
+## Lancer l'audit : gp()
+
+```r
+goodpractice::gp(".")
+```
+
+Arguments de `gp()` :
+
+- `pkg` : chemin du package, par défaut `"."` ;
+- `checks` : liste des contrôles à exécuter, par défaut `all_checks()` ;
+- `threshold` : seuil de score en deçà duquel l'audit signale un problème ;
+- `verbose` : booléen, affiche le détail des contrôles.
+
+Exemple complet :
+
+```r
+goodpractice::gp(
+  pkg = ".",
+  checks = goodpractice::all_checks(),
+  threshold = 1,
+  verbose = TRUE
+)
+```
+
+Le rapport produit :
+
+- la liste des contrôles exécutés ;
+- pour chacun, le statut (OK ou problème détecté) ;
+- un score global ;
+- les recommandations de correction.
+
+## Les contrôles disponibles : all_checks()
+
+```r
+goodpractice::all_checks()
+```
+
+Renvoie la liste de tous les contrôles proposés par le package. Les familles de contrôles couvrent notamment :
+
+- **style du code** : cohérence du formatage, détection via lintr ;
+- **documentation** : présence et exhaustivité de l'aide ;
+- **robustesse** : gestion des cas limites et des erreurs ;
+- **nommage** : respect des conventions de nommage ;
+- **structure** : cohérence de l'arborescence du package.
+
+## Personnaliser la liste des contrôles
+
+Il est possible de sélectionner uniquement certains contrôles. La liste exacte des contrôles disponibles est renvoyée par `all_checks()` :
+
+```r
+# Liste les contrôles disponibles avec leurs noms
+controles <- goodpractice::all_checks()
+names(controles)
+
+# N'exécute que les deux premiers contrôles
+goodpractice::gp(pkg = ".", checks = controles[1:2], verbose = TRUE)
+```
+
+Cette approche est utile pour :
+
+- lancer un audit rapide avant un commit ;
+- cibler un chantier de refactoring ;
+- intégrer un sous-ensemble de contrôles dans une tâche automatisée.
+
+## Interpréter le score
+
+Le score global agrège les résultats des contrôles. Interprétation :
+
+- score élevé : le package respecte les bonnes pratiques ;
+- score moyen : des points de qualité restent à traiter ;
+- score faible : une dette de qualité importante est identifiée.
+
+Bonnes pratiques :
+
+- lancer `gp()` avant chaque release pour objectiver la qualité ;
+- suivre l'évolution du score dans le temps comme un indicateur de dette technique ;
+- traiter en priorité les contrôles en échec qui correspondent à des risques fonctionnels (robustesse, documentation) ;
+- combiner goodpractice avec lintr pour le détail et covr pour la couverture.
+
+## Intégrer goodpractice dans la CI
+
+```r
+goodpractice::gp(".", verbose = TRUE)
+```
+
+Cette commande peut être exécutée dans un workflow GitHub Actions pour suivre l'évolution de la qualité à chaque modification.
+
+## Limites de l'audit global
+
+goodpractice fournit une vision d'ensemble, mais ne remplace ni les tests unitaires ni la mesure de couverture. Un score élevé ne garantit pas l'absence de bugs : il signale surtout les écarts aux bonnes pratiques.
+
+
+## covr : mesurer la couverture de tests
+
+### Positionnement
+
+covr mesure la **couverture de code** d'une suite de tests : quelle proportion des lignes, des branches et des fonctions du package est exécutée lors des tests ? Un package testé à 80 % offre une garantie différente d'un package testé à 30 %. covr transforme cette intuition en mesure objective.
+
+### Mesurer la couverture d'un package : package_coverage()
+
+```r
+cov <- covr::package_coverage(".")
+print(cov)
+```
+
+Arguments de `package_coverage()` :
+
+- `pkg` : chemin du package, par défaut `"."` ;
+- `type` : type de couverture, `c("tests", "vignettes", "both")` ;
+- `quiet` : booléen, réduit les messages ;
+- `clean` : booléen, nettoie les fichiers temporaires avant mesure ;
+- `install_args` : arguments supplémentaires pour l'installation du package ;
+- `line_exclusions` : liste d'exclusions de lignes ;
+- `function_exclusions` : liste d'exclusions de fonctions.
+
+Exemple avec vignettes :
+
+```r
+cov <- covr::package_coverage(".", type = "both", quiet = FALSE)
+```
+
+### Mesurer un fichier : file_coverage()
+
+```r
+cov_fichier <- covr::file_coverage("R/conversions.R")
+print(cov_fichier)
+```
+
+Arguments :
+
+- `filename` : chemin du fichier R à couvrir ;
+- `type` : type de couverture, `"tests"` par défaut ;
+- `quiet` : booléen ;
+- `clean` : booléen.
+
+Cette fonction est pratique pendant le développement pour vérifier qu'un nouveau fichier est bien couvert.
+
+### Produire un rapport : report()
+
+```r
+covr::report(cov)
+```
+
+Arguments :
+
+- `cov` : objet de couverture retourné par `package_coverage()` ou `file_coverage()` ;
+- `type` : format du rapport, `c("text", "codecov", "coveralls")`.
+
+Exemples :
+
+```r
+# Rapport texte dans la console
+covr::report(cov, type = "text")
+
+# Export pour Codecov
+covr::report(cov, type = "codecov")
+```
+
+### Localiser le code non couvert
+
+```r
+# Liste les lignes non couvertes
+covr::zero_coverage(cov)
+
+# Convertit la couverture en liste exploitable
+liste <- covr::coverage_to_list(cov)
+```
+
+- `zero_coverage()` retourne les lignes non exécutées par les tests : c'est la liste des trouvailles à traiter en priorité ;
+- `coverage_to_list()` convertit l'objet de couverture en structure de données pour une analyse personnalisée.
+
+Exemple de démarche :
+
+```r
+cov <- covr::package_coverage(".")
+zones_fragiles <- covr::zero_coverage(cov)
+print(zones_fragiles)
+```
+
+Pour chaque zone identifiée, écrire un test qui l'exécute, puis relancer la mesure.
+
+### Objectifs de couverture et bonnes pratiques
+
+- viser au minimum **80 %** de couverture de lignes pour un package public ;
+- prioriser la couverture des **fonctions exportées** et des branches conditionnelles ;
+- ne pas confondre couverture et qualité : un test qui exécute sans assertion ne prouve rien ;
+- intégrer la mesure dans la CI avec un export Codecov ou Coveralls ;
+- traiter `zero_coverage()` comme une liste de tâches de tests à écrire.
+
+### Couverture des vignettes
+
+```r
+cov <- covr::package_coverage(".", type = "both")
+```
+
+Le type `"both"` mesure la couverture produite par les tests et les vignettes, ce qui donne une vision plus complète du code exécuté.
+
+### Exemple de test pour une zone non couverte
+
+Si `zero_coverage()` signale la branche d'erreur de `c_to_f`, ajouter :
+
+```r
+testthat::test_that("une entrée non numerique est rejetee", {
+  testthat::expect_error(c_to_f("zero"))
+})
+```
+
+Ce test exécute la branche non couverte et vérifie le comportement attendu.
+
+
+# Tests unitaires et avancés avec testthat
+
+## Positionnement
+
+testthat est le cadre de tests unitaires de référence pour R. Il permet d'écrire des tests lisibles, structurés par comportement, et de les exécuter localement comme en intégration continue. L'édition 3 apporte des améliorations notables : messages d'erreur plus clairs, snapshots, et meilleures assertions.
+
+## Anatomie d'un test
+
+```r
+testthat::test_that("c_to_f convertit correctement les valeurs", {
+  testthat::expect_equal(c_to_f(0), 32)
+  testthat::expect_equal(c_to_f(100), 212)
+  testthat::expect_equal(c_to_f(c(0, 20)), c(32, 68))
+})
+```
+
+Structure :
+
+- `test_that()` : déclare un test avec une description en phrase ;
+- le code du test est un bloc d'expressions ;
+- les assertions `expect_*()` vérifient les comportements attendus.
+
+## Les assertions essentielles
+
+- `expect_equal(objet, attendu)` : égalité avec tolérance numérique ;
+- `expect_identical(objet, attendu)` : identité stricte ;
+- `expect_true(condition)` / `expect_false(condition)` : conditions booléennes ;
+- `expect_error(objet, regexp)` : attente d'une erreur, avec motif optionnel ;
+- `expect_warning(objet, regexp)` : attente d'un avertissement ;
+- `expect_snapshot(objet)` : capture de sortie pour non-régression ;
+- `expect_no_error(objet)` / `expect_no_warning(objet)` : absence d'erreur ou d'avertissement (édition 3).
+
+Exemples :
+
+```r
+testthat::test_that("les entrées invalides produisent des erreurs", {
+  testthat::expect_error(c_to_f("zero"))
+  testthat::expect_error(c_to_f(NULL))
+})
+
+testthat::test_that("la conversion aller-retour est stable", {
+  testthat::expect_equal(f_to_c(c_to_f(37)), 37, tolerance = 1e-10)
+})
+
+testthat::test_that("la fonction ne produit pas d'avertissement", {
+  testthat::expect_no_warning(c_to_f(20))
+})
+```
+
+## Organisation de la suite de tests
+
+- un fichier `test-nom.R` par thème ;
+- des `test_that()` regroupés par comportement ;
+- des données de test construites dans le fichier ou dans `helper-testthat.R`.
+
+Exemple d'arborescence :
+
+```
+tests/
+├── testthat.R
+└── testthat/
+    ├── helper-conversions.R
+    ├── test-conversions.R
+    └── test-utils.R
+```
+
+## Lancer les tests
+
+```r
+# Depuis la console R, dans le projet
+devtools::test(".")
+
+# Un seul fichier
+devtools::test(".", filter = "conversions")
+
+# Via testthat directement
+testthat::test_local(".")
+
+# Via le point d'entrée R CMD check
+testthat::test_check("tempconvert")
+```
+
+## Snapshots pour les sorties
+
+```r
+testthat::test_that("le print produit la sortie attendue", {
+  testthat::expect_snapshot(print(tempconvert::c_to_f(100)))
+})
+```
+
+Le snapshot est enregistré dans `_snaps/` et comparé à chaque exécution : toute modification de sortie est détectée.
+
+## Bonnes pratiques de test
+
+- tester les **comportements**, pas l'implémentation ;
+- couvrir les cas nominaux, les cas limites et les erreurs ;
+- utiliser `tolerance` pour les comparaisons numériques ;
+- éviter les tests dépendants de l'ordre d'exécution ;
+- viser une couverture élevée **et** des assertions significatives.
+
+## Assertions sur la structure des objets
+
+```r
+testthat::test_that("la fonction retourne un vecteur numerique", {
+  result <- c_to_f(c(0, 20))
+  testthat::expect_type(result, "double")
+  testthat::expect_length(result, 2)
+})
+```
+
+Ces assertions vérifient le type et la longueur de la valeur retournée, en plus de sa valeur numérique.
+
+
+## Tests avancés avec testthat
+
+### Helpers et configuration
+
+Les helpers sont des fichiers partagés par tous les tests. Ils se placent dans `tests/testthat/helper-*.R`.
+
+```r
+# tests/testthat/helper-conversions.R
+expect_c_to_f <- function(celsius, expected) {
+  testthat::expect_equal(c_to_f(celsius), expected)
+}
+```
+
+Les helpers réduisent la duplication et rendent les tests plus lisibles.
+
+### Snapshots pour les sorties
+
+```r
+testthat::test_that("le print produit la sortie attendue", {
+  testthat::expect_snapshot(print(c_to_f(100)))
+})
+```
+
+Les snapshots sont enregistrés dans `_snaps/`. Ils détectent toute modification de sortie, y compris les espaces et les sauts de ligne.
+
+### Mocking avec local_mocked_bindings
+
+```r
+testthat::test_that("la fonction gere les erreurs reseau", {
+  testthat::local_mocked_bindings(
+    fetch_data = function(...) stop("erreur reseau"),
+    .package = "tempconvert"
+  )
+  testthat::expect_error(fetch_data(), "erreur reseau")
+})
+```
+
+Arguments :
+
+- les noms des fonctions à remplacer ;
+- `.package` : package contenant les fonctions ;
+- le code de test s’exécute avec les mocks actifs.
+
+### Catalogue d’assertions
+
+- `expect_equal(objet, attendu, tolerance = NULL)` : égalité avec tolérance ;
+- `expect_identical(objet, attendu)` : identité stricte ;
+- `expect_true(condition)` / `expect_false(condition)` : conditions booléennes ;
+- `expect_error(objet, regexp = NULL)` : attente d’une erreur ;
+- `expect_warning(objet, regexp = NULL)` : attente d’un avertissement ;
+- `expect_no_error(objet)` / `expect_no_warning(objet)` : absence d’erreur ou d’avertissement ;
+- `expect_snapshot(objet)` : capture de sortie ;
+- `expect_named(objet, expected)` : noms attendus ;
+- `expect_length(objet, n)` : longueur attendue.
+
+### Tests de régression
+
+Pour chaque bug corrigé, ajouter un test qui reproduit le bug :
+
+```r
+testthat::test_that("la conversion ne produit pas de NA pour zero", {
+  testthat::expect_false(anyNA(c_to_f(0)))
+})
+```
+
+### Lancer les tests
+
+```r
+devtools::test(".")
+devtools::test(".", filter = "conversions")
+testthat::test_local(".")
+testthat::test_check("tempconvert")
+```
+
+### Bonnes pratiques de tests
+
+- tester les comportements, pas l’implémentation ;
+- couvrir les cas nominaux, limites et erreurs ;
+- utiliser `tolerance` pour les nombres ;
+- éviter les tests dépendants de l’ordre ;
+- viser une couverture élevée et des assertions significatives.
+
+### Tests avec des fichiers temporaires
+
+```r
+testthat::test_that("la lecture CSV fonctionne", {
+  tmp <- tempfile(fileext = ".csv")
+  write.csv(data.frame(celsius = c(0, 100)), tmp, row.names = FALSE)
+  donnees <- read.csv(tmp)
+  testthat::expect_equal(nrow(donnees), 2)
+})
+```
+
+Les fichiers temporaires permettent de tester les lectures et écritures sans modifier les données du projet.
+
+
+# R CMD check et intégration continue
+
+## Qu'est-ce que R CMD check ?
+
+`R CMD check` est l'outil officiel de vérification des packages R. Il construit le package, l'installe, exécute les exemples, les tests et les vignettes, puis contrôle la cohérence de l'ensemble. C'est la barrière finale avant publication sur le CRAN.
+
+Objectif de qualité : **0 erreur, 0 avertissement, 0 note**.
+
+## Lancer la vérification
+
+En ligne de commande :
+
+```bash
+R CMD build tempconvert
+R CMD check --as-cran tempconvert_0.1.0.tar.gz
+```
+
+Ou depuis R :
+
+```r
+devtools::check(".", args = "--as-cran")
+```
+
+Ou de manière programmable avec rcmdcheck :
+
+```r
+rcmdcheck::rcmdcheck(
+  path = ".",
+  args = "--as-cran",
+  error_on = "warning"
+)
+```
+
+Arguments de `rcmdcheck()` :
+
+- `path` : chemin du package ;
+- `args` : arguments pour `R CMD check`, `"--as-cran"` pour simuler la soumission ;
+- `build_args` : arguments pour la construction de l'archive ;
+- `check_dir` : répertoire de travail pour les fichiers de vérification ;
+- `error_on` : niveau déclenchant une erreur, `c("never", "error", "warning", "note")`.
+
+## Les classes de problèmes
+
+- **ERROR** : problème bloquant, le package ne peut être installé ou fonctionne mal ;
+- **WARNING** : problème sérieux à corriger (dépendances non déclarées, exemples en erreur) ;
+- **NOTE** : remarque de forme ou de bonne pratique (fichiers superflus, métadonnées incomplètes).
+
+Une soumission CRAN exige la résolution de toutes les NOTES, y compris apparemment mineures.
+
+## variables d'environnement de vérification
+
+Plusieurs variables `_R_CHECK_*` permettent d'ajuster le comportement :
+
+- `_R_CHECK_FORCE_SUGGESTS_=false` : ne pas exiger les packages `Suggests` ;
+- `_R_CHECK_CRAN_INCOMING_=true` : active les contrôles d'arrivée CRAN.
+
+Exemple :
+
+```bash
+_R_CHECK_FORCE_SUGGESTS_=false R CMD check --as-cran tempconvert_0.1.0.tar.gz
+```
+
+## Intégration continue avec GitHub Actions
+
+usethis génère le workflow standard :
+
+```r
+usethis::use_github_action("check-standard")
+```
+
+Le workflow exécuté à chaque push et pull request :
+
+```yaml
+name: R-CMD-check
+on: [push, pull_request]
+jobs:
+  R-CMD-check:
+    runs-on: macOS-latest
+    strategy:
+      fail-fast: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+      - uses: r-lib/actions/setup-pandoc@v2
+      - uses: r-lib/actions/setup-r-dependencies@v2
+      - run: Rscript -e 'devtools::check(args = "--as-cran", error_on = "warning")'
+```
+
+Bonnes pratiques CI :
+
+- exécuter la vérification sur plusieurs versions de R si le package le prétend ;
+- faire échouer le workflow en cas d'avertissement (`error_on = "warning"`) ;
+- cacher les dépendances pour accélérer les exécutions ;
+- combiner avec un job de couverture covr exporté vers Codecov.
+
+## Interpréter les résultats de check
+
+- **ERROR** : problème bloquant, le package ne peut être installé ou fonctionne mal ;
+- **WARNING** : problème sérieux, par exemple une dépendance non déclarée ou un exemple en erreur ;
+- **NOTE** : remarque de forme ou de bonne pratique, comme des fichiers superflus.
+
+Pour une soumission CRAN, toutes les notes doivent être résolues :
+
+```r
+devtools::check(".", args = "--as-cran", error_on = "note")
+```
+
+Cette commande fait échouer la vérification dès qu'une note est présente.
+
+## Le tableau de bord qualité
+
+Avant chaque release, disposer des résultats suivants :
+
+- `devtools::check()` : 0 erreur, 0 warning, 0 note ;
+- `goodpractice::gp()` : score satisfaisant ;
+- `covr::package_coverage()` : couverture supérieure au seuil visé ;
+- `lintr::lint_package()` : aucun lint bloquant ;
+- tests GitHub Actions verts.
+
+
+## Intégration continue avancée
+
+### Matrices de versions de R
+
+Un package doit souvent être vérifié sur plusieurs versions de R. GitHub Actions permet une matrice :
+
+```yaml
+name: R-CMD-check
+on: [push, pull_request]
+jobs:
+  R-CMD-check:
+    runs-on: macOS-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        r: ['3.6', '4.0', '4.3', 'devel']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: ${{ matrix.r }}
+      - uses: r-lib/actions/setup-pandoc@v2
+      - uses: r-lib/actions/setup-r-dependencies@v2
+      - run: Rscript -e 'devtools::check(args = "--as-cran", error_on = "warning")'
+```
+
+La matrice exécute le workflow sur plusieurs versions de R. `fail-fast: false` évite d’arrêter les autres jobs après un échec.
+
+### Cache des dépendances
+
+Pour accélérer les exécutions, utiliser le cache de `setup-r-dependencies` :
+
+```yaml
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          cache: true
+```
+
+Le cache réduit le temps d’installation des packages à chaque job.
+
+### Couverture avec covr et Codecov
+
+```yaml
+      - name: Coverage
+        run: Rscript -e 'covr::codecov()'
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+```
+
+`covr::codecov()` mesure la couverture et l’envoie à Codecov. Le token est stocké comme secret GitHub.
+
+### Déploiement de pkgdown
+
+```yaml
+name: pkgdown
+on:
+  push:
+    branches: [main]
+jobs:
+  pkgdown:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+      - uses: r-lib/actions/setup-pandoc@v2
+      - uses: r-lib/actions/setup-r-dependencies@v2
+      - run: pkgdown::build_site_github_pages()
+        env:
+          GITHUB_PAT: ${{ secrets.GITHUB_PAT }}
+```
+
+### Vérification des packages dépendants
+
+Avant une version majeure, vérifier les régressions avec `revdepcheck` :
+
+```r
+revdepcheck::revdep_check(num_workers = 4)
+```
+
+Argument `num_workers` : nombre de workers parallèles.
+
+### Bonnes pratiques CI
+
+- tester plusieurs versions de R ;
+- faire échouer le workflow en cas d’avertissement ;
+- cacher les dépendances ;
+- exporter la couverture vers Codecov ;
+- déployer pkgdown uniquement sur la branche principale.
+
+### Déboguer un échec CI
+
+La démarche recommandée est :
+
+1. lire les logs du workflow pour identifier l'étape en échec ;
+2. reproduire localement avec `rcmdcheck::rcmdcheck()` ;
+3. corriger la cause dans le code ou la configuration ;
+4. pousser les modifications et relancer le workflow.
+
+```r
+rcmdcheck::rcmdcheck(".", args = "--as-cran", error_on = "warning")
+```
+
+Reproduire localement l'échec évite les allers-retours avec la CI.
+
+
+# Documentation pkgdown et gestion des données
+
+## Les vignettes : les tutoriels du package
+
+Une vignette est un document long au format R Markdown qui explique l'usage du package avec du code exécutable. Elle est compilée lors de la construction et vérifiée par `R CMD check`.
+
+Créer une vignette :
+
+```r
+usethis::use_vignette("introduction", title = "Introduction à tempconvert")
+```
+
+Arguments :
+
+- `name` : nom de la vignette, utilisé pour le fichier ;
+- `title` : titre affiché.
+
+Structure type d'une vignette `vignettes/introduction.Rmd` :
+
+````markdown
+---
+title: "Introduction à tempconvert"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Introduction à tempconvert}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```r
+library(tempconvert)
+c_to_f(c(0, 20, 100))
+```
+````
+
+Points importants :
+
+- le bloc `vignette:` est obligatoire pour que R le reconnaisse ;
+- le code des vignettes est **exécuté** lors de `R CMD check` : il doit fonctionner ;
+- utiliser `Suggests: knitr, rmarkdown` pour les dépendances de vignettes.
+
+Compiler les vignettes :
+
+```r
+devtools::build_vignettes(".")
+```
+
+## pkgdown : transformer la documentation en site
+
+pkgdown génère un site web complet à partir de la documentation du package : README, référence des fonctions, articles (vignettes), actualités.
+
+Configurer pkgdown :
+
+```r
+usethis::use_pkgdown()
+```
+
+Construire le site :
+
+```r
+pkgdown::build_site(".")
+```
+
+Arguments de `build_site()` :
+
+- `pkg` : chemin du package ;
+- `examples` : booléen, exécute les exemples avant construction ;
+- `run_dont_run` : booléen, exécute aussi les blocs `\dontrun` ;
+- `new_process` : booléen, construit dans un processus R séparé ;
+- `preview` : contrôle l'aperçu du site.
+
+Construction partielle :
+
+```r
+pkgdown::build_reference(".")  # page de référence des fonctions
+pkgdown::build_articles(".")   # articles depuis les vignettes
+pkgdown::build_news(".")       # page d'actualités depuis NEWS.md
+```
+
+## Publier le site
+
+Pour un package hébergé sur GitHub, publier le site sur GitHub Pages :
+
+```r
+usethis::use_github_action("pkgdown")
+```
+
+Ce workflow reconstruit et déploie le site à chaque push sur la branche principale.
+
+## Bonnes pratiques de documentation web
+
+- rédiger un README.md clair avec installation et exemple rapide ;
+- organiser la référence avec `@family` et `@keywords` ;
+- maintenir NEWS.md à jour pour alimenter la page d'actualités ;
+- tester le site localement avec `pkgdown::build_site()` avant publication.
+
+## Vérifier les vignettes
+
+```r
+devtools::build_vignettes(".")
+devtools::check(".")
+```
+
+La compilation des vignettes et la vérification complète garantissent que le code des articles reste exécutable.
+
+
+## Documentation avancée et sites pkgdown
+
+### Héritage de paramètres
+
+```r
+#' @inheritParams autre_fonction
+#' @export
+nouvelle_fonction <- function(x, ...) {
+  # implementation
+}
+```
+
+`@inheritParams` réutilise la documentation des arguments d’une autre fonction. Cela évite les duplications et garantit la cohérence.
+
+### Familles de fonctions
+
+```r
+#' @family conversions
+#' @export
+c_to_k <- function(celsius) {
+  celsius + 273.15
+}
+```
+
+`@family` regroupe les fonctions dans une section « Voir aussi » de la documentation.
+
+### Mots-clés
+
+```r
+#' @keywords internal
+"tempconvert"
+```
+
+`@keywords internal` exclut la documentation du package de l’index public.
+
+### Index de référence pkgdown
+
+Le fichier `_pkgdown.yml` organise la référence :
+
+```yaml
+reference:
+  - title: Conversions
+    contents:
+      - c_to_f
+      - c_to_k
+      - f_to_c
+  - title: Utilitaires
+    contents:
+      - simulate_temperatures
+```
+
+### Articles et vignettes
+
+Les articles sont des vignettes publiées sur le site pkgdown. Ils peuvent être organisés en sections :
+
+```yaml
+navbar:
+  structure:
+    - intro
+    - reference
+    - articles
+```
+
+### Actualités
+
+`pkgdown::build_news(".")` construit la page d’actualités à partir de `NEWS.md`.
+
+### Templates personnalisés
+
+pkgdown permet de personnaliser les templates avec des fichiers dans `inst/pkgdown/`. Cela peut être utilisé pour adapter les couleurs, le logo ou la structure du site.
+
+### Bonnes pratiques de documentation
+
+- factoriser la documentation avec `@inheritParams` ;
+- regrouper les fonctions avec `@family` ;
+- organiser la référence dans `_pkgdown.yml` ;
+- maintenir `NEWS.md` pour alimenter les actualités ;
+- tester le site avec `pkgdown::build_site(".")` avant publication.
+
+### Articles et reproductibilité
+
+Les articles pkgdown sont des fichiers Rmd exécutés lors de la construction du site. Leur code doit être reproductible et leurs dépendances déclarées dans `Suggests` :
+
+```r
+pkgdown::build_articles(".")
+```
+
+Cette commande reconstruit les articles et détecte les erreurs de code avant publication.
+
+
+## Données et fichiers dans les packages
+
+### Ajouter un dataset avec use_data
+
+```r
+usethis::use_data(temperatures_ref, overwrite = TRUE)
+```
+
+Arguments :
+
+- les datasets à enregistrer ;
+- `overwrite` : booléen, remplace les fichiers existants.
+
+Cette fonction crée les fichiers `.rda` dans `data/` et met à jour la documentation.
+
+### Scripts de production dans data-raw
+
+Un script `data-raw/temperatures.R` documente la construction des données :
+
+```r
+temperatures_ref <- c(0, 20, 37, 100, 212)
+usethis::use_data(temperatures_ref, overwrite = TRUE)
+```
+
+Le script reste versionné pour permettre la reproduction des données.
+
+### saveRDS et lazydata
+
+Pour les gros datasets, préférer `saveRDS()` :
+
+```r
+saveRDS(temperatures_ref, "data/temperatures_ref.rds")
+```
+
+Le champ `LazyData: true` dans `DESCRIPTION` permet le chargement paresseux.
+
+### Fichiers dans inst/
+
+Les fichiers de `inst/` sont installés tels quels. Pour les données externes :
+
+```
+inst/
+└── extdata/
+    └── temperatures.csv
+```
+
+Accès avec `system.file()` :
+
+```r
+chemin <- system.file("extdata", "temperatures.csv", package = "tempconvert")
+donnees <- read.csv(chemin)
+```
+
+### Validation avec checkmate
+
+```r
+checkmate::assert_numeric(celsius, len = NULL, any.missing = FALSE)
+```
+
+Arguments :
+
+- `x` : objet à valider ;
+- `len` : longueur attendue ;
+- `any.missing` : autorise les valeurs manquantes.
+
+### Bonnes pratiques de données
+
+- versionner les scripts de production dans `data-raw/` ;
+- utiliser `saveRDS()` pour les gros datasets ;
+- documenter chaque dataset avec roxygen2 ;
+- valider les données entrantes avec `checkmate` ;
+- éviter les fichiers binaires non nécessaires dans `inst/`.
+
+### Documenter un dataset
+
+```r
+#' Temperatures de reference
+#'
+#' Un vecteur de temperatures en degres Celsius.
+#'
+#' @format Un vecteur numerique de longueur 5.
+"temperatures_ref"
+```
+
+La documentation décrit le format, la source et l'usage du dataset.
+
+### Gros datasets et compression
+
+```r
+saveRDS(temperatures_ref, "data/temperatures_ref.rds", compress = TRUE)
+```
+
+La compression réduit la taille du dataset sans changer son contenu.
+
+
+# API stable et dépendances
+
+## Pourquoi l’API est un contrat
+
+Une API de package n’est pas seulement une liste de fonctions exportées : c’est un contrat entre les développeurs et les utilisateurs. Chaque fonction exportée engage la maintenance, la documentation, les tests et la compatibilité. À l’inverse, une fonction interne peut évoluer sans préavis, à condition de ne pas être utilisée par les utilisateurs.
+
+La règle d’or est donc double :
+
+- exporter le moins possible, mais exporter proprement ce qui doit l’être ;
+- documenter chaque élément exporté comme une promesse de compatibilité.
+
+## Exemple d’API minimale
+
+```r
+#' Convertit des Celsius en Fahrenheit
+#'
+#' @param celsius vecteur numerique en degres Celsius.
+#' @return vecteur numerique en degres Fahrenheit.
+#' @export
+c_to_f <- function(celsius) {
+  if (!is.numeric(celsius)) {
+    stop("'celsius' doit etre numerique.", call. = FALSE)
+  }
+  celsius * 9 / 5 + 32
+}
+
+# Fonction interne : aucune export, aucun contrat public.
+.f_to_c_internal <- function(fahrenheit) {
+  (fahrenheit - 32) * 5 / 9
+}
+```
+
+Dans ce exemple, `c_to_f` est publique ; `.f_to_c_internal` reste interne. Le point en début de nom signale une fonction de support, mais ce n’est pas une obligation : l’essentiel est l’absence de tag `@export`.
+
+## Nommage et conventions
+
+Les conventions recommandées sont les suivantes :
+
+- fonctions publiques : `snake_case`, avec un verbe à l’infinitif ;
+- fonctions internes : même convention, mais sans export ;
+- classes S3 : nom de classe en minuscules, avec un point pour le suffixe de méthode ;
+- datasets : noms courts et descriptifs, en minuscules.
+
+Exemples :
+
+```r
+# Public
+convert_temperature <- function(x, from = "C", to = "F") {
+  # implementation
+}
+
+# Interne
+.validate_temperature <- function(x) {
+  # implementation
+}
+```
+
+## Stabilité et semantic versioning
+
+Le semantic versioning suit le format `majeur.mineur.correctif` :
+
+- `0.1.0` : version initiale publique ;
+- `0.2.0` : ajout de fonctionnalités compatibles ;
+- `0.2.1` : correction de bugs ;
+- `1.0.0` : première version stable, l’API ne change plus librement ;
+- `2.0.0` : changement cassant, avec migration documentée.
+
+Avant la version 1.0, les changements cassants sont tolérés mais doivent être annoncés. Après 1.0, ils nécessitent une majeure version et une note dans `NEWS.md`.
+
+## Dépréciation progressive avec lifecycle
+
+```r
+lifecycle::deprecate_warn(
+  when = "0.3.0",
+  what = "ancienne_fonction()",
+  with = "nouvelle_fonction()"
+)
+```
+
+Arguments :
+
+- `when` : version ou date de dépréciation ;
+- `what` : fonction ou argument déprécié ;
+- `with` : remplacement recommandé.
+
+Variantes :
+
+- `deprecate_soft()` : avertissement doux, réservé aux utilisateurs directs ;
+- `deprecate_stop()` : arrêt définitif avec erreur.
+
+## Bonnes pratiques d’API
+
+- n’exporter que les fonctions réellement utiles aux utilisateurs ;
+- documenter les arguments, la valeur de retour et les exemples ;
+- annoncer les dépréciations avec lifecycle ;
+- tester les comportements publics, pas les internes ;
+- maintenir `NEWS.md` à jour à chaque version.
+
+## Exemple de changement cassant
+
+```r
+# Avant
+convert_temperature(x, from = "C", to = "F")
+
+# Après : nouvel argument obligatoire
+convert_temperature(x, from = "C", to = "F", na.rm = TRUE)
+```
+
+Un changement de signature ou de comportement doit être annoncé dans `NEWS.md` et, si nécessaire, accompagné d'une dépréciation avec lifecycle.
+
+## Migration des utilisateurs
+
+Fournir un exemple de migration dans la documentation et dans les notes de version aide les utilisateurs à adapter leur code sans rupture brutale.
+
+
+## Dépendances, versions et reproductibilité
+
+### Les trois champs de dépendances
+
+Le fichier `DESCRIPTION` distingue trois catégories :
+
+- `Depends` : dépendances lourdes qui chargent R ou modifient la recherche ;
+- `Imports` : dépendances dont on utilise les fonctions avec `pkg::fonction()` ;
+- `Suggests` : dépendances optionnelles pour les exemples, vignettes ou tests.
+
+La bonne pratique est de préférer `Imports` à `Depends`, et de réserver `Suggests` aux usages optionnels.
+
+```r
+usethis::use_package("dplyr", type = "Imports")
+usethis::use_packages(c("testthat", "covr"), type = "Suggests")
+```
+
+### Reproductibilité avec renv
+
+`renv` fige les dépendances d’un projet dans un fichier `renv.lock`. Commandes essentielles :
+
+```r
+renv::init()
+renv::snapshot()
+renv::restore()
+renv::status()
+renv::update()
+```
+
+- `init()` initialise un environnement isolé pour le projet ;
+- `snapshot()` enregistre l’état actuel des packages ;
+- `restore()` réinstalle les versions enregistrées ;
+- `status()` compare l’état actuel au lockfile ;
+- `update()` met à jour les dépendances.
+
+Exemple de workflow :
+
+```r
+renv::init(bare = TRUE)
+renv::install("dplyr")
+renv::snapshot()
+```
+
+Argument `bare = TRUE` évite d’installer automatiquement les packages suggérés.
+
+### Installation avec pak et remotes
+
+`pak` est une alternative moderne à `remotes` pour installer et inspecter les dépendances :
+
+```r
+pak::pkg_install("tempconvert", dependencies = TRUE)
+pak::pkg_install("user/repo@main")
+```
+
+Arguments :
+
+- `pkg` : nom du package ou dépôt `user/repo` ;
+- `dependencies` : gestion des dépendances, `TRUE`, `FALSE` ou `NA`.
+
+Avec `remotes` :
+
+```r
+remotes::install_github("utilisateur/tempconvert", ref = "main", dependencies = TRUE)
+```
+
+Arguments :
+
+- `repo` : dépôt au format `utilisateur/nom` ;
+- `ref` : branche, tag ou commit ;
+- `dependencies` : gestion des dépendances ;
+- `upgrade` : stratégie de mise à niveau.
+
+### Inspecter la session avec sessioninfo
+
+```r
+sessioninfo::session_info()
+```
+
+Cette fonction produit un rapport lisible des versions de R, des packages chargés et des systèmes d’exploitation. Elle est utile pour reproduire un bug ou joindre un rapport à une issue.
+
+### Bonnes pratiques de dépendances
+
+- déclarer toutes les dépendances dans `DESCRIPTION` ;
+- utiliser des versions minimales lorsque nécessaire : `pkg (>= 1.0.0)` ;
+- éviter les dépendances lourdes inutiles ;
+- figer les versions pour les projets de production avec `renv` ;
+- documenter les dépendances optionnelles dans les vignettes.
+
+### Résoudre les conflits de dépendances
+
+```r
+renv::status()
+renv::restore()
+```
+
+`status()` compare l'état actuel du projet au lockfile, `restore()` réinstalle les versions enregistrées. Ces commandes facilitent la résolution des conflits de versions.
+
+### Reproductibilité en production
+
+Figer les dépendances avec `renv` garantit que le même environnement peut être reproduit sur une autre machine, ce qui est essentiel pour la production et la recherche reproductible.
+
+
+# Publication, maintenance et release
+
+## Préparer la soumission
+
+La soumission CRAN est une étape formalisée. Préparation :
+
+1. vérifier que `devtools::check(args = "--as-cran")` ne renvoie aucune erreur, aucun avertissement, aucune note ;
+2. mettre à jour `NEWS.md` avec les changements de la version ;
+3. créer `cran-comments.md` via `usethis::use_cran_comments()` pour expliquer les éventuelles notes résiduelles ;
+4. lancer `devtools::release()` qui guide la procédure.
+
+```r
+usethis::use_release_issue()
+usethis::use_cran_comments()
+devtools::release(".")
+```
+
+Arguments de `release()` :
+
+- `pkg` : chemin du package ;
+- `check` : booléen, lance les vérifications ;
+- `args` : arguments pour R CMD check ;
+- `manual` : booléen, impose une relecture manuelle.
+
+## Soumettre et répondre aux relecteurs
+
+La soumission se fait par `devtools::release()` ou manuellement sur le portail CRAN. Les relecteurs peuvent demander des modifications ; y répondre point par point dans `cran-comments.md` est la bonne pratique.
+
+## Installer et diffuser le package
+
+Une fois publié :
+
+```r
+install.packages("tempconvert")
+```
+
+Pour une version de développement sur GitHub :
+
+```r
+remotes::install_github("utilisateur/tempconvert", ref = "main", dependencies = TRUE)
+```
+
+Arguments de `install_github()` :
+
+- `repo` : dépôt au format `utilisateur/nom` ;
+- `ref` : branche, tag ou commit ;
+- `dependencies` : gestion des dépendances, `NA`, `TRUE` ou `FALSE` ;
+- `upgrade` : stratégie de mise à niveau des dépendances.
+
+## Gestion des versions et cycles de vie avec lifecycle
+
+Utiliser lifecycle pour communiquer les changements d'API :
+
+```r
+lifecycle::deprecate_warn(
+  when = "0.2.0",
+  what = "ancienne_fonction()",
+  with = "nouvelle_fonction()"
+)
+```
+
+Arguments :
+
+- `when` : version ou date de dépréciation ;
+- `what` : fonction ou argument déprécié ;
+- `with` : fonction ou argument de remplacement.
+
+Variantes :
+
+- `deprecate_soft()` : avertissement doux, réservé aux utilisateurs directs ;
+- `deprecate_stop()` : arrêt définitif avec erreur.
+
+Annoncer le badge dans le README :
+
+```r
+usethis::use_lifecycle_badge(level = "deprecated")
+```
+
+## Maintenance continue
+
+- répondre aux demandes et pull requests dans un délai raisonnable ;
+- tester les régressions à chaque version avec la suite de tests ;
+- vérifier les packages dépendants avec `revdepcheck` avant une version majeure ;
+- documenter chaque changement dans NEWS.md ;
+- planifier la dépréciation progressive plutôt que les ruptures brutales.
+
+## Checklist de release CRAN
+
+Avant de soumettre une version :
+
+1. lancer `devtools::check(args = "--as-cran")` ;
+2. vérifier le score avec `goodpractice::gp()` ;
+3. mesurer la couverture avec `covr::package_coverage()` ;
+4. vérifier les packages dépendants avec `revdepcheck::revdep_check()` ;
+5. mettre à jour `NEWS.md` et `cran-comments.md`.
+
+## Exemple de NEWS.md
+
+```markdown
+# tempconvert 0.2.0
+
+## Changements
+
+- Ajout de la fonction `f_to_c()` ;
+- Dépréciation de `ancienne_fonction()` ;
+- Correction d'un bug dans la gestion des valeurs manquantes.
+```
+
+## Support utilisateurs
+
+Demander `sessioninfo::session_info()` aux utilisateurs qui signalent un bug facilite la reproduction du problème et la résolution rapide.
+
+
+<!-- unnumbered -->
+# Annexe A — Étude de cas : construction complète du package tempconvert
+
+Cette annexe réunit les exemples dispersés dans un cas d'application unique et reproductible. Le package `tempconvert` fournit trois fonctions de conversion de températures.
+
+## Étape 1 — Créer le package
+
+```r
+usethis::create_package("tempconvert", open = FALSE)
+usethis::use_mit_license()
+usethis::use_description(fields = list(
+  Title = "Convertit des Temperatures",
+  Description = "Fournit des fonctions vectoriisees pour convertir des temperatures."
+))
+usethis::use_package("stats", type = "Imports")
+usethis::use_packages(c("testthat", "covr", "knitr", "rmarkdown"), type = "Suggests")
+usethis::use_testthat(edition = 3)
+```
+
+## Étape 2 — Écrire le code avec documentation
+
+Fichier `R/conversions.R` :
+
+```r
+#' Convertit des Celsius en Fahrenheit
+#'
+#' @param celsius vecteur numerique en degres Celsius.
+#' @return vecteur numerique en degres Fahrenheit.
+#' @examples
+#' c_to_f(c(0, 20, 100))
+#' @export
+c_to_f <- function(celsius) {
+  if (!is.numeric(celsius)) {
+    stop("'celsius' doit etre numerique.", call. = FALSE)
+  }
+  celsius * 9 / 5 + 32
+}
+
+#' Convertit des Celsius en Kelvin
+#'
+#' @param celsius vecteur numerique en degres Celsius.
+#' @return vecteur numerique en degres Kelvin.
+#' @examples
+#' c_to_k(c(0, 100))
+#' @export
+c_to_k <- function(celsius) {
+  if (!is.numeric(celsius)) {
+    stop("'celsius' doit etre numerique.", call. = FALSE)
+  }
+  celsius + 273.15
+}
+
+#' Convertit des Fahrenheit en Celsius
+#'
+#' @param fahrenheit vecteur numerique en degres Fahrenheit.
+#' @return vecteur numerique en degres Celsius.
+#' @examples
+#' f_to_c(c(32, 212))
+#' @export
+f_to_c <- function(fahrenheit) {
+  if (!is.numeric(fahrenheit)) {
+    stop("'fahrenheit' doit etre numerique.", call. = FALSE)
+  }
+  (fahrenheit - 32) * 5 / 9
+}
+```
+
+## Étape 3 — Formater et linter
+
+```r
+styler::style_pkg(".")
+lintr::lint_package(".")
+```
+
+Corriger les lints signalés, puis relancer jusqu'à sortie vide.
+
+## Étape 4 — Écrire les tests
+
+Fichier `tests/testthat/test-conversions.R` :
+
+```r
+testthat::test_that("c_to_f convertit les valeurs de reference", {
+  testthat::expect_equal(c_to_f(0), 32)
+  testthat::expect_equal(c_to_f(100), 212)
+  testthat::expect_equal(c_to_f(c(0, 20, 100)), c(32, 68, 212))
+})
+
+testthat::test_that("c_to_k convertit les valeurs de reference", {
+  testthat::expect_equal(c_to_k(0), 273.15)
+  testthat::expect_equal(c_to_k(100), 373.15)
+})
+
+testthat::test_that("f_to_c est la reciprocal de c_to_f", {
+  testthat::expect_equal(f_to_c(c_to_f(37)), 37, tolerance = 1e-10)
+})
+
+testthat::test_that("les entrees non numeriques sont rejetnees", {
+  testthat::expect_error(c_to_f("zero"))
+  testthat::expect_error(c_to_k(NULL))
+  testthat::expect_error(f_to_c(TRUE))
+})
+```
+
+## Étape 5 — Tester et mesurer la couverture
+
+```r
+devtools::test(".")
+cov <- covr::package_coverage(".")
+covr::report(cov)
+covr::zero_coverage(cov)
+```
+
+Objectif : 100 % des lignes des fonctions exportées couvertes.
+
+## Étape 6 — Documenter et vérifier
+
+```r
+devtools::document(".")
+devtools::check(".", args = "--as-cran", error_on = "warning")
+goodpractice::gp(".")
+```
+
+## Étape 7 — Produire le site et préparer la release
+
+```r
+usethis::use_readme_rmd(open = FALSE)
+usethis::use_vignette("introduction", title = "Introduction à tempconvert")
+pkgdown::build_site(".")
+usethis::use_github_action("check-standard")
+usethis::use_github_action("pkgdown")
+```
+
+Le package est alors prêt pour `devtools::release(".")` et la soumission CRAN.
+
+
+<!-- unnumbered -->
+# Annexe B — Références des fonctions : devtools, usethis, roxygen2
+
+Cette annexe recense les fonctions et arguments présentées dans l'ouvrage pour les packages d'orchestration et d'échafaudage.
+
+## devtools
+
+- `load_all(path = ".", reset = FALSE, recompile = FALSE, export_all = TRUE, helpers = TRUE, attach_testthat = TRUE)` : charge le code du package en simulant une installation.
+- `document(path = ".", roclets = NULL, clean = FALSE)` : génère la documentation et le namespace via roxygen2.
+- `test(pkg = ".", filter = NULL, stop_on_failure = TRUE, stop_on_warning = FALSE, ...)` : lance la suite de tests.
+- `check(pkg = ".", document = NULL, args = "--as-cran", build_args = NULL, manual = FALSE, cran = FALSE, incoming = NULL, force_suggests = FALSE, error_on = c("never", "error", "warning", "note"))` : exécute R CMD check.
+- `build(path = ".", binary = FALSE, manual = FALSE, resave_data = TRUE, compact_vignettes = "both", build_args = NULL, quiet = FALSE)` : construit l'archive du package.
+- `install(pkg = ".", dependencies = NA, build = TRUE, args = NULL, quiet = FALSE, ...)` : installe le package.
+- `release(pkg = ".", check = TRUE, args = "--as-cran", manual = TRUE)` : guide la préparation d'une version.
+- `build_vignettes(path = ".")` : compile les vignettes.
+
+## usethis
+
+- `create_package(path, fields = list(), rstudio = FALSE, open = interactive())` : crée l'arborescence d'un package.
+- `use_description(fields = list(), roxygen = TRUE)` : complète le fichier DESCRIPTION.
+- `use_mit_license()` / `use_gpl_license(version = 3)` : configure la licence du package.
+- `use_package(pkg, type = "Imports")` : déclare une dépendance.
+- `use_packages(packages, type = "Imports")` : déclare plusieurs dépendances.
+- `use_testthat(edition = 3)` : configure le cadre de tests.
+- `use_test(name)` : crée un squelette de fichier de test.
+- `use_readme_rmd(open = interactive())` : génère le README à partir d'un Rmd.
+- `use_news_md()` : crée NEWS.md.
+- `use_release_issue()` : crée le modèle d'issue de release.
+- `use_cran_comments()` : crée cran-comments.md.
+- `use_vignette(name, title)` : crée une vignette.
+- `use_github_action(workflow, ...)` : installe un workflow GitHub Actions (`"check-standard"`, `"pr-commands"`, `"pkgdown"`, etc.).
+- `use_pkgdown()` : configure pkgdown.
+- `use_lifecycle_badge(level = "experimental")` : ajoute un badge de cycle de vie au README.
+
+## roxygen2
+
+- `roxygenise(package.dir = ".", roclets = NULL, clean = FALSE, load_code = NULL, load_installed = FALSE)` : génère man/ et NAMESPACE.
+- Tags principaux : `@param`, `@return`, `@examples`, `@export`, `@keywords internal`, `@noRd`, `@inheritParams`, `@family`, `@importFrom`.
+- Roclets par défaut : `"collate"`, `"namespace"`, `"rd"`.
+
+
+<!-- unnumbered -->
+# Annexe C — Références des fonctions : styler, lintr, goodpractice, covr
+
+Cette annexe recense les fonctions et arguments des packages d'analyse et de formatage du code.
+
+## styler
+
+- `tidyverse_style(indent_by = 2)` : définition du style tidyverse.
+- `style_text(text, style = tidyverse_style, ...)` : formate une chaîne de code et renvoie le texte formaté.
+- `style_file(path, style = tidyverse_style, cache_dir = cache_dir(), ...)` : formate un ou plusieurs fichiers.
+- `style_dir(path, filetype = c("R", "Rmd"), style = tidyverse_style, cache_dir = cache_dir(), ...)` : formate les fichiers d'un répertoire.
+- `style_pkg(pkg = ".", style = tidyverse_style, ...)` : formate l'ensemble d'un package.
+
+Bon usage : `styler::style_pkg(".")` avant chaque commit ; vérification en CI par `git diff --exit-code` après formatage.
+
+## lintr
+
+- `lint(filename, linters = NULL, cache = NULL, parse_settings = TRUE, ...)` : analyse un fichier.
+- `lint_dir(path = ".", linters = NULL, relative_path = NULL, ...)` : analyse un répertoire.
+- `lint_package(pkg = ".", ...)` : analyse un package entier.
+- `linters_with_defaults(...)` : construit une liste de linters à partir des valeurs par défaut.
+- Linters usuels : `line_length_linter(length = 100)`, `object_usage_linter()`, `cyclocomp_linter(complexity = 15)`, `assignment_linter()`, `semicolon_linter()`, `trailing_blank_linter()`, `space_linter()`, `commented_code_linter()`.
+- Configuration : fichier `.lintr` à la racine avec les clés `linters` et `encoding`.
+
+## goodpractice
+
+- `gp(pkg = ".", checks = all_checks(), threshold = 1, verbose = TRUE)` : lance l'audit global de qualité.
+- `all_checks()` : renvoie la liste complète des contrôles disponibles.
+- Paramètre `checks` : sous-ensemble de contrôles à exécuter, extrait de `all_checks()`.
+- Paramètre `threshold` : seuil de score signalé comme problème.
+
+## covr
+
+- `package_coverage(pkg = ".", type = c("tests", "vignettes", "both"), quiet = FALSE, clean = FALSE, install_args = NULL, line_exclusions = list(), function_exclusions = list())` : mesure la couverture d'un package.
+- `file_coverage(filename, type = "tests", quiet = FALSE, clean = FALSE)` : mesure la couverture d'un fichier.
+- `report(cov, type = c("text", "codecov", "coveralls"))` : produit un rapport de couverture.
+- `zero_coverage(cov)` : retourne les lignes non couvertes.
+- `coverage_to_list(cov)` : convertit l'objet de couverture en liste.
+
+Bon usage : viser au moins 80 % de couverture de lignes, prioriser les fonctions exportées, exporter les résultats vers Codecov en CI.
+
+
+<!-- unnumbered -->
+# Annexe D — Références des fonctions : testthat, rcmdcheck, pkgdown, remotes, lifecycle
+
+- `test_that(desc, code)` : déclare un test unitaire.
+- `expect_equal(object, expected, tolerance = NULL)` : égalité avec tolérance.
+- `expect_identical(object, expected)` : identité stricte.
+- `expect_true(object)` / `expect_false(object)` : conditions booléennes.
+- `expect_error(object, regexp = NULL)` : attente d'une erreur.
+- `expect_warning(object, regexp = NULL)` : attente d'un avertissement.
+- `expect_no_error(object)` / `expect_no_warning(object)` : absence d'erreur ou d'avertissement (édition 3).
+- `expect_snapshot(object)` : capture de sortie pour tests de non-régression.
+- `test_check(package)` : point d'entrée pour R CMD check.
+- `test_local(path = ".", ...)` : lance les tests depuis l'arborescence source.
+
+- `rcmdcheck::rcmdcheck(path = ".", args = "--as-cran", build_args = NULL, check_dir = tempdir(), error_on = c("never", "error", "warning", "note"))` : exécute R CMD check par programmation.
+
+- `pkgdown::build_site(pkg = ".", examples = TRUE, run_dont_run = FALSE, new_process = TRUE, preview = NA)` : construit le site du package.
+- `pkgdown::build_reference(pkg = ".")` : construit la page de référence.
+- `pkgdown::build_articles(pkg = ".")` : construit les articles depuis les vignettes.
+- `pkgdown::build_news(pkg = ".")` : construit la page d'actualités.
+
+- `remotes::install_github(repo, ref = "HEAD", dependencies = NA, upgrade = "ask")` : installe depuis GitHub.
+- `remotes::install_cran(pkg, dependencies = NA, upgrade = "ask")` : installe depuis le CRAN.
+
+- `lifecycle::deprecate_warn(when, what, with = NULL)` : avertit de la dépréciation.
+- `lifecycle::deprecate_soft(when, what, with = NULL)` : dépréciation douce.
+- `lifecycle::deprecate_stop(when, what, with = NULL)` : arrête l'usage de la fonction dépréciée.
+
+
+<!-- unnumbered -->
+# Conclusion
+
+La qualité d'un package R n'est pas une option : c'est le résultat d'un processus industriel rigoureux. Ce livre a présenté la chaîne complète — structure, documentation, formatage, analyse statique, audit global, tests, couverture, vérification et publication — en insistant sur les exemples concrets et les arguments exacts des fonctions.
+
+Les cinq outils au cœur de la démarche — devtools, goodpractice, lintr, covr et styler — sont complémentaires : devtools orchestre, styler uniformise, lintr analyse, goodpractice évalue et covr mesure. usethis, roxygen2, testthat, rcmdcheck, pkgdown, remotes et lifecycle complètent cet écosystème pour aller de l'idée à la maintenance à long terme.
+
+La règle finale demeure : **0 erreur, 0 avertissement, 0 note à R CMD check**, des tests significatifs, une documentation à jour et une couverture mesurée. C'est ce standard que le package tempconvert de l'annexe A illustre de bout en bout.
+
+<!-- unnumbered -->
+# Bibliographie
+
+- Wickham, H. *R Packages* (2e édition). O'Reilly Media.
+- Wickham, H. *Advanced R*. Chapman & Hall/CRC.
+- Documentation de référence des packages devtools, usethis, roxygen2, styler, lintr, goodpractice, covr, testthat, rcmdcheck, pkgdown, remotes et lifecycle — packages du CRAN — r-project.org.
+- Notes techniques du CRAN : « Writing R Extensions » et politique de soumission.
+- Site pkgdown : pkgdown.r-lib.org.

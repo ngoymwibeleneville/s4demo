@@ -3,7 +3,8 @@
 Manuscrit complet en deux formats sources :
 
 - `livre-bonnes-pratiques-R.Rmd` : version R Markdown (RStudio, bookdown ou rmarkdown) ;
-- `livre-bonnes-pratiques-R.tex` : version LaTeX avec classe `book` (chapitres, table des matières, en-têtes).
+- `livre-bonnes-pratiques-R.tex` : version LaTeX avec classe `book` (chapitres, table des matières, en-têtes) ;
+- `livre-bonnes-pratiques-R.pdf` : version PDF générée par script (page de titre, sommaire, chapitres, blocs de code, pagination).
 
 ## Contenu
 

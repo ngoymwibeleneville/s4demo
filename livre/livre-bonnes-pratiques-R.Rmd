@@ -864,6 +864,33 @@ devtools::release(".")
 - lancer `check()` avec `args = "--as-cran"` pour anticiper la soumission ;
 - automatiser ces appels dans un script `Makefile` ou une action GitHub.
 
+## Automatiser le cycle de développement
+
+Un script shell peut enchaîner les contrôles avant une release :
+
+```bash
+#!/usr/bin/env bash
+set -e
+Rscript -e 'styler::style_pkg(".")'
+Rscript -e 'devtools::document(".")'
+Rscript -e 'devtools::test(".")'
+Rscript -e 'devtools::check(".", args = "--as-cran", error_on = "warning")'
+```
+
+Ce script garantit que le formatage, la documentation, les tests et la vérification sont exécutés dans le bon ordre. Il peut être lancé localement ou dans l'intégration continue.
+
+## Contrôles avant commit
+
+Avant chaque commit important, exécuter :
+
+```r
+styler::style_pkg(".")
+devtools::test(".")
+devtools::check(".", args = "--as-cran", error_on = "warning")
+```
+
+Ces contrôles réduisent les erreurs détectées tardivement et facilitent les revues de code.
+
 
 ## usethis : industrialiser l'échafaudage
 
@@ -1019,6 +1046,26 @@ Ce badge s'insère dans le README et signale aux utilisateurs le statut de matur
 - utiliser `use_testthat(edition = 3)` dès l'origine ;
 - ajouter les workflows GitHub Actions dès la première version pour un feedback continu ;
 - utiliser `use_release_issue()` à chaque préparation de version CRAN.
+
+### Préparer les contributions open source
+
+usethis peut créer les fichiers de contribution :
+
+```r
+usethis::use_code_of_conduct()
+usethis::use_contributor_guidelines()
+usethis::use_news_md()
+```
+
+- `use_code_of_conduct()` crée le code de conduite ;
+- `use_contributor_guidelines()` crée les guidelines pour les contributeurs ;
+- `use_news_md()` crée le fichier des actualités.
+
+Ces fichiers rendent le projet plus accessible et facilitent la collaboration.
+
+### Cohérence entre usethis et devtools
+
+usethis prépare la structure et la configuration, tandis que devtools exécute les contrôles. Les deux packages sont complémentaires : utiliser usethis pour initialiser, puis devtools pour documenter, tester et vérifier.
 
 
 # Formatage et analyse statique avec styler et lintr

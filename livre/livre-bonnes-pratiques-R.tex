@@ -1262,6 +1262,33 @@ devtools::release(".")
 \item automatiser ces appels dans un script \texttt{Makefile} ou une action GitHub.
 \end{itemize}
 
+\section{Automatiser le cycle de développement}
+
+Un script shell peut enchaîner les contrôles avant une release :
+
+\begin{codeR}
+#!/usr/bin/env bash
+set -e
+Rscript -e 'styler::style_pkg(".")'
+Rscript -e 'devtools::document(".")'
+Rscript -e 'devtools::test(".")'
+Rscript -e 'devtools::check(".", args = "--as-cran", error_on = "warning")'
+\end{codeR}
+
+Ce script garantit que le formatage, la documentation, les tests et la vérification sont exécutés dans le bon ordre. Il peut être lancé localement ou dans l'intégration continue.
+
+\section{Contrôles avant commit}
+
+Avant chaque commit important, exécuter :
+
+\begin{codeR}
+styler::style_pkg(".")
+devtools::test(".")
+devtools::check(".", args = "--as-cran", error_on = "warning")
+\end{codeR}
+
+Ces contrôles réduisent les erreurs détectées tardivement et facilitent les revues de code.
+
 
 \section{usethis : industrialiser l'échafaudage}
 
@@ -1459,6 +1486,32 @@ Ce badge s'insère dans le README et signale aux utilisateurs le statut de matur
 \begin{itemize}
 \item utiliser \texttt{use\_release\_issue()} à chaque préparation de version CRAN.
 \end{itemize}
+
+\subsection{Préparer les contributions open source}
+
+usethis peut créer les fichiers de contribution :
+
+\begin{codeR}
+usethis::use_code_of_conduct()
+usethis::use_contributor_guidelines()
+usethis::use_news_md()
+\end{codeR}
+
+\begin{itemize}
+\item \texttt{use\_code\_of\_conduct()} crée le code de conduite ;
+\end{itemize}
+\begin{itemize}
+\item \texttt{use\_contributor\_guidelines()} crée les guidelines pour les contributeurs ;
+\end{itemize}
+\begin{itemize}
+\item \texttt{use\_news\_md()} crée le fichier des actualités.
+\end{itemize}
+
+Ces fichiers rendent le projet plus accessible et facilitent la collaboration.
+
+\subsection{Cohérence entre usethis et devtools}
+
+usethis prépare la structure et la configuration, tandis que devtools exécute les contrôles. Les deux packages sont complémentaires : utiliser usethis pour initialiser, puis devtools pour documenter, tester et vérifier.
 
 
 \chapter{Formatage et analyse statique avec styler et lintr}

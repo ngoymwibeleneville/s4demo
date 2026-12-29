@@ -2072,6 +2072,15 @@ Ce workflow reconstruit et déploie le site à chaque push sur la branche princi
 - maintenir NEWS.md à jour pour alimenter la page d'actualités ;
 - tester le site localement avec `pkgdown::build_site()` avant publication.
 
+## Vérifier les vignettes
+
+```r
+devtools::build_vignettes(".")
+devtools::check(".")
+```
+
+La compilation des vignettes et la vérification complète garantissent que le code des articles reste exécutable.
+
 
 ## Documentation avancée et sites pkgdown
 
@@ -2152,6 +2161,16 @@ pkgdown permet de personnaliser les templates avec des fichiers dans `inst/pkgdo
 - maintenir `NEWS.md` pour alimenter les actualités ;
 - tester le site avec `pkgdown::build_site(".")` avant publication.
 
+### Articles et reproductibilité
+
+Les articles pkgdown sont des fichiers Rmd exécutés lors de la construction du site. Leur code doit être reproductible et leurs dépendances déclarées dans `Suggests` :
+
+```r
+pkgdown::build_articles(".")
+```
+
+Cette commande reconstruit les articles et détecte les erreurs de code avant publication.
+
 
 ## Données et fichiers dans les packages
 
@@ -2225,6 +2244,27 @@ Arguments :
 - documenter chaque dataset avec roxygen2 ;
 - valider les données entrantes avec `checkmate` ;
 - éviter les fichiers binaires non nécessaires dans `inst/`.
+
+### Documenter un dataset
+
+```r
+#' Temperatures de reference
+#'
+#' Un vecteur de temperatures en degres Celsius.
+#'
+#' @format Un vecteur numerique de longueur 5.
+"temperatures_ref"
+```
+
+La documentation décrit le format, la source et l'usage du dataset.
+
+### Gros datasets et compression
+
+```r
+saveRDS(temperatures_ref, "data/temperatures_ref.rds", compress = TRUE)
+```
+
+La compression réduit la taille du dataset sans changer son contenu.
 
 
 # API stable et dépendances

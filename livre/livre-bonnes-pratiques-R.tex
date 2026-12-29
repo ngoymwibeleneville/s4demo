@@ -2862,6 +2862,15 @@ Ce workflow reconstruit et déploie le site à chaque push sur la branche princi
 \item tester le site localement avec \texttt{pkgdown::build\_site()} avant publication.
 \end{itemize}
 
+\section{Vérifier les vignettes}
+
+\begin{codeR}
+devtools::build_vignettes(".")
+devtools::check(".")
+\end{codeR}
+
+La compilation des vignettes et la vérification complète garantissent que le code des articles reste exécutable.
+
 
 \section{Documentation avancée et sites pkgdown}
 
@@ -2951,6 +2960,16 @@ pkgdown permet de personnaliser les templates avec des fichiers dans \texttt{ins
 \begin{itemize}
 \item tester le site avec \texttt{pkgdown::build\_site(".")} avant publication.
 \end{itemize}
+
+\subsection{Articles et reproductibilité}
+
+Les articles pkgdown sont des fichiers Rmd exécutés lors de la construction du site. Leur code doit être reproductible et leurs dépendances déclarées dans \texttt{Suggests} :
+
+\begin{codeR}
+pkgdown::build_articles(".")
+\end{codeR}
+
+Cette commande reconstruit les articles et détecte les erreurs de code avant publication.
 
 
 \section{Données et fichiers dans les packages}
@@ -3045,6 +3064,27 @@ Arguments :
 \begin{itemize}
 \item éviter les fichiers binaires non nécessaires dans \texttt{inst/}.
 \end{itemize}
+
+\subsection{Documenter un dataset}
+
+\begin{codeR}
+#' Temperatures de reference
+#'
+#' Un vecteur de temperatures en degres Celsius.
+#'
+#' @format Un vecteur numerique de longueur 5.
+"temperatures_ref"
+\end{codeR}
+
+La documentation décrit le format, la source et l'usage du dataset.
+
+\subsection{Gros datasets et compression}
+
+\begin{codeR}
+saveRDS(temperatures_ref, "data/temperatures_ref.rds", compress = TRUE)
+\end{codeR}
+
+La compression réduit la taille du dataset sans changer son contenu.
 
 
 \chapter{API stable et dépendances}

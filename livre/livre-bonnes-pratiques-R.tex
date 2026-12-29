@@ -3227,6 +3227,22 @@ Variantes :
 \item maintenir \texttt{NEWS.md} à jour à chaque version.
 \end{itemize}
 
+\section{Exemple de changement cassant}
+
+\begin{codeR}
+# Avant
+convert_temperature(x, from = "C", to = "F")
+
+# Après : nouvel argument obligatoire
+convert_temperature(x, from = "C", to = "F", na.rm = TRUE)
+\end{codeR}
+
+Un changement de signature ou de comportement doit être annoncé dans \texttt{NEWS.md} et, si nécessaire, accompagné d'une dépréciation avec lifecycle.
+
+\section{Migration des utilisateurs}
+
+Fournir un exemple de migration dans la documentation et dans les notes de version aide les utilisateurs à adapter leur code sans rupture brutale.
+
 
 \section{Dépendances, versions et reproductibilité}
 
@@ -3353,6 +3369,19 @@ Cette fonction produit un rapport lisible des versions de R, des packages charg�
 \begin{itemize}
 \item documenter les dépendances optionnelles dans les vignettes.
 \end{itemize}
+
+\subsection{Résoudre les conflits de dépendances}
+
+\begin{codeR}
+renv::status()
+renv::restore()
+\end{codeR}
+
+\texttt{status()} compare l'état actuel du projet au lockfile, \texttt{restore()} réinstalle les versions enregistrées. Ces commandes facilitent la résolution des conflits de versions.
+
+\subsection{Reproductibilité en production}
+
+Figer les dépendances avec \texttt{renv} garantit que le même environnement peut être reproduit sur une autre machine, ce qui est essentiel pour la production et la recherche reproductible.
 
 
 \chapter{Publication, maintenance et release}

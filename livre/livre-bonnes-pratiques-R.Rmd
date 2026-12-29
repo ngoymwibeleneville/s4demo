@@ -2365,6 +2365,22 @@ Variantes :
 - tester les comportements publics, pas les internes ;
 - maintenir `NEWS.md` à jour à chaque version.
 
+## Exemple de changement cassant
+
+```r
+# Avant
+convert_temperature(x, from = "C", to = "F")
+
+# Après : nouvel argument obligatoire
+convert_temperature(x, from = "C", to = "F", na.rm = TRUE)
+```
+
+Un changement de signature ou de comportement doit être annoncé dans `NEWS.md` et, si nécessaire, accompagné d'une dépréciation avec lifecycle.
+
+## Migration des utilisateurs
+
+Fournir un exemple de migration dans la documentation et dans les notes de version aide les utilisateurs à adapter leur code sans rupture brutale.
+
 
 ## Dépendances, versions et reproductibilité
 
@@ -2453,6 +2469,19 @@ Cette fonction produit un rapport lisible des versions de R, des packages charg�
 - éviter les dépendances lourdes inutiles ;
 - figer les versions pour les projets de production avec `renv` ;
 - documenter les dépendances optionnelles dans les vignettes.
+
+### Résoudre les conflits de dépendances
+
+```r
+renv::status()
+renv::restore()
+```
+
+`status()` compare l'état actuel du projet au lockfile, `restore()` réinstalle les versions enregistrées. Ces commandes facilitent la résolution des conflits de versions.
+
+### Reproductibilité en production
+
+Figer les dépendances avec `renv` garantit que le même environnement peut être reproduit sur une autre machine, ce qui est essentiel pour la production et la recherche reproductible.
 
 
 # Publication, maintenance et release

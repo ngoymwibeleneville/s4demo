@@ -1846,6 +1846,20 @@ Bonnes pratiques CI :
 - cacher les dépendances pour accélérer les exécutions ;
 - combiner avec un job de couverture covr exporté vers Codecov.
 
+## Interpréter les résultats de check
+
+- **ERROR** : problème bloquant, le package ne peut être installé ou fonctionne mal ;
+- **WARNING** : problème sérieux, par exemple une dépendance non déclarée ou un exemple en erreur ;
+- **NOTE** : remarque de forme ou de bonne pratique, comme des fichiers superflus.
+
+Pour une soumission CRAN, toutes les notes doivent être résolues :
+
+```r
+devtools::check(".", args = "--as-cran", error_on = "note")
+```
+
+Cette commande fait échouer la vérification dès qu'une note est présente.
+
 ## Le tableau de bord qualité
 
 Avant chaque release, disposer des résultats suivants :
@@ -1945,6 +1959,21 @@ Argument `num_workers` : nombre de workers parallèles.
 - cacher les dépendances ;
 - exporter la couverture vers Codecov ;
 - déployer pkgdown uniquement sur la branche principale.
+
+### Déboguer un échec CI
+
+La démarche recommandée est :
+
+1. lire les logs du workflow pour identifier l'étape en échec ;
+2. reproduire localement avec `rcmdcheck::rcmdcheck()` ;
+3. corriger la cause dans le code ou la configuration ;
+4. pousser les modifications et relancer le workflow.
+
+```r
+rcmdcheck::rcmdcheck(".", args = "--as-cran", error_on = "warning")
+```
+
+Reproduire localement l'échec évite les allers-retours avec la CI.
 
 
 # Documentation pkgdown et gestion des données

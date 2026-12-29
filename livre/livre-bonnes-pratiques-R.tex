@@ -2574,6 +2574,26 @@ Bonnes pratiques CI :
 \item combiner avec un job de couverture covr exporté vers Codecov.
 \end{itemize}
 
+\section{Interpréter les résultats de check}
+
+\begin{itemize}
+\item \textbf{ERROR} : problème bloquant, le package ne peut être installé ou fonctionne mal ;
+\end{itemize}
+\begin{itemize}
+\item \textbf{WARNING} : problème sérieux, par exemple une dépendance non déclarée ou un exemple en erreur ;
+\end{itemize}
+\begin{itemize}
+\item \textbf{NOTE} : remarque de forme ou de bonne pratique, comme des fichiers superflus.
+\end{itemize}
+
+Pour une soumission CRAN, toutes les notes doivent être résolues :
+
+\begin{codeR}
+devtools::check(".", args = "--as-cran", error_on = "note")
+\end{codeR}
+
+Cette commande fait échouer la vérification dès qu'une note est présente.
+
 \section{Le tableau de bord qualité}
 
 Avant chaque release, disposer des résultats suivants :
@@ -2693,6 +2713,29 @@ Argument \texttt{num\_workers} : nombre de workers parallèles.
 \begin{itemize}
 \item déployer pkgdown uniquement sur la branche principale.
 \end{itemize}
+
+\subsection{Déboguer un échec CI}
+
+La démarche recommandée est :
+
+\begin{enumerate}
+\item lire les logs du workflow pour identifier l'étape en échec ;
+\end{enumerate}
+\begin{enumerate}
+\item reproduire localement avec \texttt{rcmdcheck::rcmdcheck()} ;
+\end{enumerate}
+\begin{enumerate}
+\item corriger la cause dans le code ou la configuration ;
+\end{enumerate}
+\begin{enumerate}
+\item pousser les modifications et relancer le workflow.
+\end{enumerate}
+
+\begin{codeR}
+rcmdcheck::rcmdcheck(".", args = "--as-cran", error_on = "warning")
+\end{codeR}
+
+Reproduire localement l'échec évite les allers-retours avec la CI.
 
 
 \chapter{Documentation pkgdown et gestion des données}

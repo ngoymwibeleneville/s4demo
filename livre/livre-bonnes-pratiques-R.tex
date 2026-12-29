@@ -1654,6 +1654,18 @@ git diff --exit-code
 \item ne pas formater les fichiers générés (\texttt{man/}, \texttt{NAMESPACE}) : ils sont produits par roxygen2.
 \end{itemize}
 
+\section{Formatage des vignettes Rmd}
+
+\begin{codeR}
+styler::style_dir("vignettes", filetype = "Rmd")
+\end{codeR}
+
+Cette commande formate le code R contenu dans les vignettes, en plus des fichiers \texttt{.R} du package.
+
+\section{Choisir un style cohérent}
+
+Le style doit être choisi une fois pour toute l'équipe. Par exemple, \texttt{indent\_by = 2} suit la convention tidyverse, tandis que \texttt{indent\_by = 4} peut être utilisé si le projet l'impose. L'important est la cohérence, pas la préférence personnelle.
+
 
 \section{lintr : l'analyse statique de code}
 
@@ -1829,6 +1841,33 @@ Bonnes pratiques :
 \begin{itemize}
 \item réconcilier la configuration lintr avec le formateur styler pour éviter les contradictions.
 \end{itemize}
+
+\subsection{Traiter les lints}
+
+La démarche recommandée est :
+
+\begin{enumerate}
+\item lancer \texttt{lintr::lint\_package(".")} ;
+\end{enumerate}
+\begin{enumerate}
+\item corriger les problèmes un par un ;
+\end{enumerate}
+\begin{enumerate}
+\item relancer l'analyse jusqu'à obtenir une sortie vide.
+\end{enumerate}
+
+\subsection{Combiner styler et lintr}
+
+\begin{codeR}
+styler::style_pkg(".")
+lintr::lint_package(".")
+\end{codeR}
+
+styler corrige la forme du code, lintr détecte les problèmes statiques. Les deux outils sont complémentaires et doivent être utilisés ensemble.
+
+\subsection{Complexité cyclomatique}
+
+\texttt{cyclocomp\_linter(complexity = 15)} limite la complexité des fonctions. Une fonction trop complexe est difficile à tester et à maintenir ; la refactoriser en petites fonctions facilite la qualité du code.
 
 
 \chapter{Audit et couverture avec goodpractice et covr}

@@ -1172,6 +1172,18 @@ git diff --exit-code
 - formater aussi les vignettes Rmd avec `style_dir(filetype = "Rmd")` ;
 - ne pas formater les fichiers générés (`man/`, `NAMESPACE`) : ils sont produits par roxygen2.
 
+## Formatage des vignettes Rmd
+
+```r
+styler::style_dir("vignettes", filetype = "Rmd")
+```
+
+Cette commande formate le code R contenu dans les vignettes, en plus des fichiers `.R` du package.
+
+## Choisir un style cohérent
+
+Le style doit être choisi une fois pour toute l'équipe. Par exemple, `indent_by = 2` suit la convention tidyverse, tandis que `indent_by = 4` peut être utilisé si le projet l'impose. L'important est la cohérence, pas la préférence personnelle.
+
 
 ## lintr : l'analyse statique de code
 
@@ -1291,6 +1303,27 @@ Bonnes pratiques :
 - configurer `.lintr` une fois pour toutes l'équipe ;
 - ne pas ignorer `object_usage_linter` : il détecte de vrais bugs ;
 - réconcilier la configuration lintr avec le formateur styler pour éviter les contradictions.
+
+### Traiter les lints
+
+La démarche recommandée est :
+
+1. lancer `lintr::lint_package(".")` ;
+2. corriger les problèmes un par un ;
+3. relancer l'analyse jusqu'à obtenir une sortie vide.
+
+### Combiner styler et lintr
+
+```r
+styler::style_pkg(".")
+lintr::lint_package(".")
+```
+
+styler corrige la forme du code, lintr détecte les problèmes statiques. Les deux outils sont complémentaires et doivent être utilisés ensemble.
+
+### Complexité cyclomatique
+
+`cyclocomp_linter(complexity = 15)` limite la complexité des fonctions. Une fonction trop complexe est difficile à tester et à maintenir ; la refactoriser en petites fonctions facilite la qualité du code.
 
 
 # Audit et couverture avec goodpractice et covr

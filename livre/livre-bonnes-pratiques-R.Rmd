@@ -157,6 +157,102 @@ Les conventions de l'écosystème sont les suivantes :
 - exclure les fichiers superflus via `.Rbuildignore` pour alléger l'archive ;
 - versionner l'ensemble du projet avec Git dès sa création.
 
+### Flux de travail recommandé
+
+La structuration d'un package suit un cycle reproductible :
+
+1. créer l'arborescence avec `usethis::create_package()` ;
+2. déclarer les métadonnées et les dépendances dans `DESCRIPTION` ;
+3. écrire le code dans `R/` avec une documentation roxygen2 ;
+4. générer `man/` et `NAMESPACE` avec `devtools::document()` ;
+5. écrire les tests dans `tests/testthat/` ;
+6. vérifier avec `devtools::check(args = "--as-cran")` ;
+7. construire l'archive avec `devtools::build()` ;
+8. installer et tester le package construit.
+
+Ce cycle doit être exécuté à chaque modification importante. Il évite les dérives entre le code source, la documentation et l'archive livrée.
+
+### Exemple concret : initialiser tempconvert
+
+```r
+usethis::create_package("tempconvert", open = FALSE)
+usethis::use_mit_license()
+usethis::use_description(fields = list(
+  Title = "Convertit des Temperatures",
+  Description = "Fournit des fonctions de conversion de temperatures."
+))
+usethis::use_testthat(edition = 3)
+```
+
+Ces commandes produisent une base cohérente : licence, métadonnées et infrastructure de tests. Le développeur peut ensuite ajouter ses fichiers R et ses tests sans repartir de zéro.
+
+### Erreurs fréquentes à éviter
+
+- éditer directement les fichiers de `man/` ;
+- utiliser une dépendance sans la déclarer dans `DESCRIPTION` ;
+- placer du code exécutable à la racine du package ;
+- oublier les tests unitaires ;
+- laisser des fichiers temporaires dans l'archive ;
+- ne pas mettre à jour `README.md` et `NEWS.md`.
+
+### Checklist avant le premier check
+
+- l'arborescence correspond aux conventions du CRAN ;
+- chaque fonction exportée est documentée ;
+- les dépendances sont déclarées ;
+- les tests couvrent les comportements principaux ;
+- `.Rbuildignore` exclut les fichiers superflus ;
+- `devtools::check()` ne renvoie ni erreur, ni avertissement, ni note.
+
+### Exemple de fichiers sources
+
+Fichier `R/conversions.R` :
+
+```r
+#' Convertit des Celsius en Fahrenheit
+#'
+#' @param celsius vecteur numerique en degres Celsius.
+#' @return vecteur numerique en degres Fahrenheit.
+#' @export
+c_to_f <- function(celsius) {
+  if (!is.numeric(celsius)) {
+    stop("'celsius' doit etre numerique.", call. = FALSE)
+  }
+  celsius * 9 / 5 + 32
+}
+```
+
+Fichier `R/utils.R` :
+
+```r
+.validate_numeric <- function(x, name) {
+  if (!is.numeric(x)) {
+    stop(sprintf("'%s' doit etre numerique.", name), call. = FALSE)
+  }
+  invisible(TRUE)
+}
+```
+
+Cette séparation facilite la réutilisation des validations et rend les tests plus ciblés.
+
+### Fichier .Rbuildignore
+
+Le fichier `.Rbuildignore` exclut les éléments non nécessaires à l'archive :
+
+```
+^.*\.Rproj$
+^\.Rproj\.user$
+^\.git$
+^\.github$
+^data-raw$
+```
+
+Il évite d'inclure des fichiers de travail, des métadonnées Git ou des scripts de production dans le package livré.
+
+### Relation entre structure et maintenance
+
+Une structure claire réduit la dette technique : les fichiers sont faciles à localiser, les dépendances sont explicites et les contrôles automatiques peuvent s'exécuter sans ambiguïté. À l'inverse, une arborescence désordonnée complique les revues de code, les tests et les versions. Investir dans la structure dès le début est donc un choix de maintenance, pas seulement de forme.
+
 
 # Le fichier DESCRIPTION
 

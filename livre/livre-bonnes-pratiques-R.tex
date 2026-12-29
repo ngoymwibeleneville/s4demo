@@ -276,6 +276,142 @@ Les conventions de l'écosystème sont les suivantes :
 \item versionner l'ensemble du projet avec Git dès sa création.
 \end{itemize}
 
+\subsection{Flux de travail recommandé}
+
+La structuration d'un package suit un cycle reproductible :
+
+\begin{enumerate}
+\item créer l'arborescence avec \texttt{usethis::create\_package()} ;
+\end{enumerate}
+\begin{enumerate}
+\item déclarer les métadonnées et les dépendances dans \texttt{DESCRIPTION} ;
+\end{enumerate}
+\begin{enumerate}
+\item écrire le code dans \texttt{R/} avec une documentation roxygen2 ;
+\end{enumerate}
+\begin{enumerate}
+\item générer \texttt{man/} et \texttt{NAMESPACE} avec \texttt{devtools::document()} ;
+\end{enumerate}
+\begin{enumerate}
+\item écrire les tests dans \texttt{tests/testthat/} ;
+\end{enumerate}
+\begin{enumerate}
+\item vérifier avec \texttt{devtools::check(args = "--as-cran")} ;
+\end{enumerate}
+\begin{enumerate}
+\item construire l'archive avec \texttt{devtools::build()} ;
+\end{enumerate}
+\begin{enumerate}
+\item installer et tester le package construit.
+\end{enumerate}
+
+Ce cycle doit être exécuté à chaque modification importante. Il évite les dérives entre le code source, la documentation et l'archive livrée.
+
+\subsection{Exemple concret : initialiser tempconvert}
+
+\begin{codeR}
+usethis::create_package("tempconvert", open = FALSE)
+usethis::use_mit_license()
+usethis::use_description(fields = list(
+  Title = "Convertit des Temperatures",
+  Description = "Fournit des fonctions de conversion de temperatures."
+))
+usethis::use_testthat(edition = 3)
+\end{codeR}
+
+Ces commandes produisent une base cohérente : licence, métadonnées et infrastructure de tests. Le développeur peut ensuite ajouter ses fichiers R et ses tests sans repartir de zéro.
+
+\subsection{Erreurs fréquentes à éviter}
+
+\begin{itemize}
+\item éditer directement les fichiers de \texttt{man/} ;
+\end{itemize}
+\begin{itemize}
+\item utiliser une dépendance sans la déclarer dans \texttt{DESCRIPTION} ;
+\end{itemize}
+\begin{itemize}
+\item placer du code exécutable à la racine du package ;
+\end{itemize}
+\begin{itemize}
+\item oublier les tests unitaires ;
+\end{itemize}
+\begin{itemize}
+\item laisser des fichiers temporaires dans l'archive ;
+\end{itemize}
+\begin{itemize}
+\item ne pas mettre à jour \texttt{README.md} et \texttt{NEWS.md}.
+\end{itemize}
+
+\subsection{Checklist avant le premier check}
+
+\begin{itemize}
+\item l'arborescence correspond aux conventions du CRAN ;
+\end{itemize}
+\begin{itemize}
+\item chaque fonction exportée est documentée ;
+\end{itemize}
+\begin{itemize}
+\item les dépendances sont déclarées ;
+\end{itemize}
+\begin{itemize}
+\item les tests couvrent les comportements principaux ;
+\end{itemize}
+\begin{itemize}
+\item \texttt{.Rbuildignore} exclut les fichiers superflus ;
+\end{itemize}
+\begin{itemize}
+\item \texttt{devtools::check()} ne renvoie ni erreur, ni avertissement, ni note.
+\end{itemize}
+
+\subsection{Exemple de fichiers sources}
+
+Fichier \texttt{R/conversions.R} :
+
+\begin{codeR}
+#' Convertit des Celsius en Fahrenheit
+#'
+#' @param celsius vecteur numerique en degres Celsius.
+#' @return vecteur numerique en degres Fahrenheit.
+#' @export
+c_to_f <- function(celsius) {
+  if (!is.numeric(celsius)) {
+    stop("'celsius' doit etre numerique.", call. = FALSE)
+  }
+  celsius * 9 / 5 + 32
+}
+\end{codeR}
+
+Fichier \texttt{R/utils.R} :
+
+\begin{codeR}
+.validate_numeric <- function(x, name) {
+  if (!is.numeric(x)) {
+    stop(sprintf("'%s' doit etre numerique.", name), call. = FALSE)
+  }
+  invisible(TRUE)
+}
+\end{codeR}
+
+Cette séparation facilite la réutilisation des validations et rend les tests plus ciblés.
+
+\subsection{Fichier .Rbuildignore}
+
+Le fichier \texttt{.Rbuildignore} exclut les éléments non nécessaires à l'archive :
+
+\begin{codeR}
+^.*\.Rproj$
+^\.Rproj\.user$
+^\.git$
+^\.github$
+^data-raw$
+\end{codeR}
+
+Il évite d'inclure des fichiers de travail, des métadonnées Git ou des scripts de production dans le package livré.
+
+\subsection{Relation entre structure et maintenance}
+
+Une structure claire réduit la dette technique : les fichiers sont faciles à localiser, les dépendances sont explicites et les contrôles automatiques peuvent s'exécuter sans ambiguïté. À l'inverse, une arborescence désordonnée complique les revues de code, les tests et les versions. Investir dans la structure dès le début est donc un choix de maintenance, pas seulement de forme.
+
 
 \chapter{Le fichier DESCRIPTION}
 
